@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "example:leaf-observation-001",
+  "observed_at": "2026-06-15T09:30:00Z",
+  "subject": {
+    "organism": "Unidentified ornamental plant",
+    "identification_status": "unidentified"
+  },
+  "observation": {
+    "description": "Several mature leaves show pale yellow areas between some veins. The pattern is visible on the upper leaf surface; no cause is assigned.",
+    "plant_part": "leaf",
+    "life_stage": "mature",
+    "method": "Visual inspection in diffuse daylight",
+    "traits": [
+      {
+        "name": "visible_colour",
+        "value": "pale yellow between some veins"
+      },
+      {
+        "name": "distribution",
+        "value": "present on several mature leaves"
+      }
+    ]
+  },
+  "context": {
+    "cultivation": "greenhouse",
+    "environment_notes": "Illustrative fictional record; watering, substrate and recent environmental changes were not measured.",
+    "location": {
+      "region": "Example nursery",
+      "coordinates_precision": "none"
+    }
+  },
+  "evidence": [
+    {
+      "kind": "field_note",
+      "description": "Illustrative observation note; no real specimen or image is attached."
+    }
+  ],
+  "interpretations": [],
+  "provenance": {
+    "recorded_by": "Leafy Open Knowledge example",
+    "recorded_at": "2026-06-15T10:00:00Z",
+    "source_type": "direct_observation",
+    "method_note": "Fictional example created for schema documentation.",
+    "license": "CC BY 4.0"
+  },
+  "uncertainty": {
+    "status": "insufficient_evidence",
+    "reasons": [
+      "A visual pattern alone does not establish a cause."
+    ],
+    "missing_information": [
+      "Plant identity",
+      "Substrate and irrigation measurements",
+      "Recent environmental history",
+      "Inspection of roots and undersides of leaves"
+    ],
+    "review_recommended": true
+  }
+}
