@@ -1,4 +1,4 @@
-"""JSON Schema validation for Leafy Open Knowledge records."""
+"""JSON Schema validation for observations and taxon reference corpora."""
 
 from __future__ import annotations
 
@@ -15,15 +15,25 @@ def schema_path() -> Path:
     return Path(str(files("leafy_open_knowledge").joinpath("schemas/v1/observation.schema.json")))
 
 
+def taxon_corpus_schema_path() -> Path:
+    """Return the packaged v1 taxon corpus schema path."""
+    return Path(str(files("leafy_open_knowledge").joinpath("schemas/v1/taxon-corpus.schema.json")))
+
+
 def load_schema() -> dict[str, Any]:
     """Load the packaged observation schema."""
     with schema_path().open("r", encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def validate_record(record: Any) -> list[str]:
-    """Return validation errors; an empty list means the record is valid."""
-    validator = Draft202012Validator(load_schema(), format_checker=FormatChecker())
+def load_taxon_corpus_schema() -> dict[str, Any]:
+    """Load the packaged taxon corpus schema."""
+    with taxon_corpus_schema_path().open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _format_errors(record: Any, schema: dict[str, Any]) -> list[str]:
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
     errors = sorted(validator.iter_errors(record), key=lambda error: list(map(str, error.absolute_path)))
     return [
         f"{'/'.join(map(str, error.absolute_path)) or '<root>'}: {error.message}"
@@ -31,8 +41,68 @@ def validate_record(record: Any) -> list[str]:
     ]
 
 
+def validate_record(record: Any) -> list[str]:
+    """Return observation validation errors; an empty list means valid."""
+    return _format_errors(record, load_schema())
+
+
+def validate_taxon_corpus(record: Any) -> list[str]:
+    """Validate a taxon corpus structurally and check cross-field provenance invariants."""
+    errors = _format_errors(record, load_taxon_corpus_schema())
+    if errors:
+        return errors
+
+    source = record["source"]
+    dataset_key = source["dataset_key"]
+    seen_ids: set[str] = set()
+    seen_names: set[str] = set()
+
+    for index, taxon in enumerate(record["records"]):
+        prefix = f"records/{index}"
+        taxon_id = taxon["taxon_id"]
+        if taxon_id in seen_ids:
+            errors.append(f"{prefix}/taxon_id: duplicate identifier {taxon_id!r}")
+        seen_ids.add(taxon_id)
+
+        scientific_name = taxon["scientific_name"]
+        if scientific_name in seen_names:
+            errors.append(f"{prefix}/scientific_name: duplicate accepted name {scientific_name!r}")
+        seen_names.add(scientific_name)
+
+        expected_record_id = f"col:{dataset_key}:{taxon_id}"
+        if taxon["record_id"] != expected_record_id:
+            errors.append(f"{prefix}/record_id: expected {expected_record_id!r}")
+
+        expected_api_url = (
+            f"https://api.checklistbank.org/dataset/{dataset_key}/taxon/{taxon_id}"
+        )
+        if taxon["source_record_url"] != expected_api_url:
+            errors.append(f"{prefix}/source_record_url: does not match dataset and taxon identifiers")
+
+        expected_page_url = f"https://www.catalogueoflife.org/data/taxon/{taxon_id}"
+        if taxon["taxon_page_url"] != expected_page_url:
+            errors.append(f"{prefix}/taxon_page_url: does not match the taxon identifier")
+
+        classification = taxon["classification"]
+        terminal = classification[-1]
+        for field, expected in (
+            ("id", taxon_id),
+            ("name", scientific_name),
+            ("rank", taxon["rank"]),
+            ("status", taxon["taxonomic_status"]),
+        ):
+            if terminal.get(field) != expected:
+                errors.append(f"{prefix}/classification: terminal {field} does not match taxon record")
+
+        ranks = {item["rank"] for item in classification}
+        if "kingdom" not in ranks or "family" not in ranks or "genus" not in ranks:
+            errors.append(f"{prefix}/classification: kingdom, family and genus are required")
+
+    return errors
+
+
 def validate_file(path: str | Path) -> list[str]:
-    """Load and validate a JSON file, returning readable errors."""
+    """Load and validate a JSON observation file, returning readable errors."""
     file_path = Path(path)
     try:
         with file_path.open("r", encoding="utf-8") as handle:
@@ -40,3 +110,14 @@ def validate_file(path: str | Path) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"{file_path}: {error}"]
     return validate_record(record)
+
+
+def validate_taxon_corpus_file(path: str | Path) -> list[str]:
+    """Load and validate a JSON taxon corpus file, returning readable errors."""
+    file_path = Path(path)
+    try:
+        with file_path.open("r", encoding="utf-8") as handle:
+            record = json.load(handle)
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"{file_path}: {error}"]
+    return validate_taxon_corpus(record)

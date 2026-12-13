@@ -2,7 +2,7 @@
 
 **Open, provenance-aware botanical knowledge for software, research, and education.**
 
-Leafy Open Knowledge is an independent open-source project for describing botanical observations and references in a structured, traceable, uncertainty-aware way.
+Leafy Open Knowledge is an independent open-source project for describing botanical observations and taxonomic references in a structured, traceable, uncertainty-aware way.
 
 Its central principle: **record what was observed, distinguish it from what is inferred, and make uncertainty explicit.**
 
@@ -12,6 +12,7 @@ Botanical information is often shared as unstructured text or flattened into lab
 
 This project provides:
 - A versioned data model for botanical observations.
+- A small, source-pinned taxonomic reference corpus.
 - Explicit provenance: who recorded a record, when, and how.
 - A separation between observations, interpretations, and hypotheses.
 - Context fields for plant part, life stage, cultivation, and environment.
@@ -20,13 +21,14 @@ This project provides:
 
 ## Project status
 
-**Early-stage reference specification and validator.** The schema and API are versioned but have not yet been established as a community standard. Review the schema version and validation status before depending on a record.
+**Early-stage reference specification and validator.** The schemas and API are versioned but have not yet been established as community standards. Review source, release, and validation status before depending on a record.
 
 ## Core concepts
 
 | Concept | Meaning |
 |---|---|
 | Observation | A directly recorded feature or event, with context |
+| Taxon reference | A name usage and classification in a specific source release |
 | Interpretation | A reasoned reading of one or more observations |
 | Hypothesis | A possible explanation that still needs testing |
 | Evidence | A source, image, measurement, specimen, or field note |
@@ -42,15 +44,24 @@ Python 3.10 or newer.
 python -m pip install -e ".[dev]"
 pytest
 leafy-ok validate examples/observation.example.json
+leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
 ```
 
 ## Repository layout
 
-- `schemas/v1/`: versioned JSON Schema.
-- `examples/`: fictional illustrative records.
-- `src/leafy_open_knowledge/`: Python validation helper and CLI.
-- `docs/`: data principles and versioning policy.
+- `schemas/v1/`: versioned JSON Schemas for observations and taxon corpora.
+- `data/taxa/`: pinned, attributed taxonomic reference snapshots.
+- `examples/`: fictional illustrative observation records.
+- `src/leafy_open_knowledge/`: Python validation helpers and CLI.
+- `scripts/`: reproducible source snapshot refresh tools.
+- `docs/`: data principles, versioning, and taxon corpus policy.
 - `tests/`: automated tests.
+
+## Data sources
+
+The first taxon reference snapshot contains five accepted species name usages from Catalogue of Life release 2026-11-20 XR. It preserves the release identifier, DOI, source IDs, classification, access date, and CC BY attribution. See [DATA-SOURCES.md](DATA-SOURCES.md) and [the taxon corpus guide](docs/taxon-reference-corpus.md).
+
+The taxon corpus is not an observation dataset and does not provide diagnostic, ecological, distribution, or care claims. Taxonomic acceptance is scoped to the named source release.
 
 ## Design principles
 
@@ -69,8 +80,8 @@ No private Leafy source code, models, weights, datasets, prompts, credentials, s
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [the data principles](docs/data-principles.md), and [SECURITY.md](SECURITY.md) before submitting changes.
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [the data principles](docs/data-principles.md), [the taxon corpus guide](docs/taxon-reference-corpus.md), and [SECURITY.md](SECURITY.md) before submitting changes.
 
 ## Licensing
 
-Code is MIT licensed. Original documentation and examples are CC BY 4.0 unless stated otherwise. Third-party material retains its original license and attribution requirements.
+Code is MIT licensed. Original documentation and examples are CC BY 4.0 unless stated otherwise. The taxon snapshot retains its source attribution and CC BY 4.0 terms. Third-party material retains its original license and attribution requirements.

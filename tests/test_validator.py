@@ -1,44 +1,104 @@
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
-from leafy_open_knowledge.validator import load_schema, validate_file, validate_record
+from leafy_open_knowledge.validator import (
+    load_schema,
+    load_taxon_corpus_schema,
+    validate_file,
+    validate_record,
+    validate_taxon_corpus,
+    validate_taxon_corpus_file,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
+TAXON_CORPUS = ROOT / "data/taxa/catalogue-of-life-2026-11-20-xr.json"
 
 
 class ValidatorTests(unittest.TestCase):
-    def test_schema_is_valid_json_schema(self) -> None:
+    def test_observation_schema_is_valid_json_schema(self) -> None:
         Draft202012Validator.check_schema(load_schema())
 
-    def test_documented_example_is_valid(self) -> None:
+    def test_taxon_corpus_schema_is_valid_json_schema(self) -> None:
+        Draft202012Validator.check_schema(load_taxon_corpus_schema())
+
+    def test_documented_observation_example_is_valid(self) -> None:
         self.assertEqual(validate_file(ROOT / "examples/observation.example.json"), [])
 
-    def test_not_assessed_record_is_valid(self) -> None:
+    def test_not_assessed_observation_is_valid(self) -> None:
         self.assertEqual(validate_file(ROOT / "examples/observation-insufficient-evidence.example.json"), [])
 
-    def test_missing_required_timestamp_is_rejected(self) -> None:
+    def test_missing_observation_timestamp_is_rejected(self) -> None:
         record = json.loads((ROOT / "examples/invalid-observation.example.json").read_text(encoding="utf-8"))
         self.assertTrue(any("observed_at" in error for error in validate_record(record)))
 
-    def test_unknown_top_level_property_is_rejected(self) -> None:
+    def test_unknown_observation_property_is_rejected(self) -> None:
         record = json.loads((ROOT / "examples/observation.example.json").read_text(encoding="utf-8"))
         record["diagnosis"] = "nutrient deficiency"
         self.assertTrue(any("Additional properties" in error for error in validate_record(record)))
 
-    def test_packaged_schema_matches_public_schema(self) -> None:
+    def test_packaged_observation_schema_matches_public_schema(self) -> None:
         canonical = json.loads((ROOT / "schemas/v1/observation.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(canonical, load_schema())
 
-    def test_invalid_json_file_returns_error(self) -> None:
+    def test_packaged_taxon_schema_matches_public_schema(self) -> None:
+        canonical = json.loads((ROOT / "schemas/v1/taxon-corpus.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(canonical, load_taxon_corpus_schema())
+
+    def test_invalid_observation_json_file_returns_error(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             broken = Path(directory) / "broken.json"
             broken.write_text("{not-json", encoding="utf-8")
             self.assertTrue(validate_file(broken))
+
+    def test_pinned_taxon_corpus_is_valid(self) -> None:
+        self.assertEqual(validate_taxon_corpus_file(TAXON_CORPUS), [])
+
+    def test_taxon_corpus_contains_the_five_pinned_species(self) -> None:
+        corpus = json.loads(TAXON_CORPUS.read_text(encoding="utf-8"))
+        names = {record["scientific_name"] for record in corpus["records"]}
+        self.assertEqual(
+            names,
+            {
+                "Olea europaea",
+                "Quercus ilex",
+                "Lavandula angustifolia",
+                "Pinus pinea",
+                "Salvia rosmarinus",
+            },
+        )
+        self.assertTrue(all(record["taxonomic_status"] == "accepted" for record in corpus["records"]))
+        self.assertTrue(all(record["rank"] == "species" for record in corpus["records"]))
+
+    def test_taxon_corpus_rejects_a_synonym_status(self) -> None:
+        corpus = json.loads(TAXON_CORPUS.read_text(encoding="utf-8"))
+        corpus["records"][0]["taxonomic_status"] = "synonym"
+        self.assertTrue(validate_taxon_corpus(corpus))
+
+    def test_taxon_corpus_rejects_duplicate_taxon_ids(self) -> None:
+        corpus = json.loads(TAXON_CORPUS.read_text(encoding="utf-8"))
+        corpus["records"].append(copy.deepcopy(corpus["records"][0]))
+        errors = validate_taxon_corpus(corpus)
+        self.assertTrue(any("duplicate identifier" in error for error in errors))
+
+    def test_taxon_corpus_rejects_a_mismatched_terminal_classification(self) -> None:
+        corpus = json.loads(TAXON_CORPUS.read_text(encoding="utf-8"))
+        corpus["records"][0]["classification"][-1]["name"] = "Olea falsa"
+        errors = validate_taxon_corpus(corpus)
+        self.assertTrue(any("terminal name" in error for error in errors))
+
+    def test_taxon_corpus_requires_kingdom_family_and_genus(self) -> None:
+        corpus = json.loads(TAXON_CORPUS.read_text(encoding="utf-8"))
+        corpus["records"][0]["classification"] = [
+            item for item in corpus["records"][0]["classification"] if item["rank"] != "family"
+        ]
+        errors = validate_taxon_corpus(corpus)
+        self.assertTrue(any("kingdom, family and genus" in error for error in errors))
 
 
 if __name__ == "__main__":

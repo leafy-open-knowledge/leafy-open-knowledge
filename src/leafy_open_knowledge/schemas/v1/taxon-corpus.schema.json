@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/leafy-open-knowledge/leafy-open-knowledge/blob/main/schemas/v1/taxon-corpus.schema.json",
+  "title": "Leafy Open Knowledge taxon reference corpus",
+  "description": "A version-pinned set of externally sourced taxonomic name usages with provenance and classification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "release",
+        "dataset_key",
+        "doi",
+        "license",
+        "retrieved_at",
+        "citation",
+        "disclaimer"
+      ],
+      "properties": {
+        "provider": {
+          "const": "Catalogue of Life"
+        },
+        "release": {
+          "const": "2026-11-20 XR"
+        },
+        "dataset_key": {
+          "const": "317037"
+        },
+        "doi": {
+          "const": "10.48580/dgzzc"
+        },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "url"
+          ],
+          "properties": {
+            "name": {
+              "const": "CC BY 4.0"
+            },
+            "url": {
+              "const": "https://creativecommons.org/licenses/by/4.0/"
+            }
+          }
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 1000
+        },
+        "disclaimer": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 1000
+        },
+        "dataset_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "api_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/taxon"
+      }
+    }
+  },
+  "$defs": {
+    "classificationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "rank",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "authorship": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rank": {
+          "enum": [
+            "domain",
+            "superkingdom",
+            "kingdom",
+            "subkingdom",
+            "phylum",
+            "subphylum",
+            "class",
+            "subclass",
+            "order",
+            "suborder",
+            "superfamily",
+            "family",
+            "subfamily",
+            "tribe",
+            "subtribe",
+            "genus",
+            "subgenus",
+            "section",
+            "series",
+            "species",
+            "subspecies",
+            "variety",
+            "form",
+            "infraspecific_name",
+            "other"
+          ]
+        },
+        "status": {
+          "const": "accepted"
+        }
+      }
+    },
+    "taxon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "taxon_id",
+        "scientific_name",
+        "authorship",
+        "rank",
+        "taxonomic_status",
+        "classification",
+        "source_record_url",
+        "taxon_page_url"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "taxon_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "scientific_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "authorship": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "rank": {
+          "const": "species"
+        },
+        "taxonomic_status": {
+          "const": "accepted"
+        },
+        "classification": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/classificationItem"
+          }
+        },
+        "source_record_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "taxon_page_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    }
+  }
+}

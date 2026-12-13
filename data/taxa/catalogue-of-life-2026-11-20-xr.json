@@ -1,0 +1,451 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "provider": "Catalogue of Life",
+    "release": "2026-11-20 XR",
+    "dataset_key": "317037",
+    "doi": "10.48580/dgzzc",
+    "license": {
+      "name": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "retrieved_at": "2026-12-13T17:33:07Z",
+    "citation": "Catalogue of Life (2026). Catalogue of Life, 2026-11-20 XR. https://doi.org/10.48580/dgzzc. Accessed via ChecklistBank API on 2026-12-13.",
+    "disclaimer": "Taxonomic names and classifications reflect this specific Catalogue of Life release. The provider does not guarantee accuracy or completeness. This project is independent and is not endorsed by or affiliated with Catalogue of Life.",
+    "dataset_url": "https://www.catalogueoflife.org/data",
+    "api_url": "https://api.checklistbank.org/dataset/317037"
+  },
+  "records": [
+    {
+      "record_id": "col:317037:493JT",
+      "taxon_id": "493JT",
+      "scientific_name": "Olea europaea",
+      "authorship": "L.",
+      "rank": "species",
+      "taxonomic_status": "accepted",
+      "classification": [
+        {
+          "id": "CS5HF",
+          "name": "Eukaryota",
+          "authorship": "(Chatton, 1925) Whittaker & Margulis, 1978",
+          "rank": "domain",
+          "status": "accepted"
+        },
+        {
+          "id": "P",
+          "name": "Plantae",
+          "rank": "kingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "CMQ8S",
+          "name": "Pteridobiotina",
+          "authorship": "Britton & Brown",
+          "rank": "subkingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "TP",
+          "name": "Tracheophyta",
+          "rank": "phylum",
+          "status": "accepted"
+        },
+        {
+          "id": "MG",
+          "name": "Magnoliopsida",
+          "rank": "class",
+          "status": "accepted"
+        },
+        {
+          "id": "3F4",
+          "name": "Lamiales",
+          "authorship": "Bromhead",
+          "rank": "order",
+          "status": "accepted"
+        },
+        {
+          "id": "QRMLH",
+          "name": "Oleaceae",
+          "authorship": "Hoffmanns. & Link",
+          "rank": "family",
+          "status": "accepted"
+        },
+        {
+          "id": "V5BC8",
+          "name": "Oleeae",
+          "authorship": "Hoffmanns. & Link ex Dumort.",
+          "rank": "tribe",
+          "status": "accepted"
+        },
+        {
+          "id": "V5K33",
+          "name": "Oleinae",
+          "authorship": "E.Wallander & V.A.Albert",
+          "rank": "subtribe",
+          "status": "accepted"
+        },
+        {
+          "id": "8VZV4",
+          "name": "Olea",
+          "authorship": "L.",
+          "rank": "genus",
+          "status": "accepted"
+        },
+        {
+          "id": "493JT",
+          "name": "Olea europaea",
+          "authorship": "L.",
+          "rank": "species",
+          "status": "accepted"
+        }
+      ],
+      "source_record_url": "https://api.checklistbank.org/dataset/317037/taxon/493JT",
+      "taxon_page_url": "https://www.catalogueoflife.org/data/taxon/493JT"
+    },
+    {
+      "record_id": "col:317037:793PC",
+      "taxon_id": "793PC",
+      "scientific_name": "Quercus ilex",
+      "authorship": "L.",
+      "rank": "species",
+      "taxonomic_status": "accepted",
+      "classification": [
+        {
+          "id": "CS5HF",
+          "name": "Eukaryota",
+          "authorship": "(Chatton, 1925) Whittaker & Margulis, 1978",
+          "rank": "domain",
+          "status": "accepted"
+        },
+        {
+          "id": "P",
+          "name": "Plantae",
+          "rank": "kingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "CMQ8S",
+          "name": "Pteridobiotina",
+          "authorship": "Britton & Brown",
+          "rank": "subkingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "TP",
+          "name": "Tracheophyta",
+          "rank": "phylum",
+          "status": "accepted"
+        },
+        {
+          "id": "MG",
+          "name": "Magnoliopsida",
+          "rank": "class",
+          "status": "accepted"
+        },
+        {
+          "id": "384",
+          "name": "Fagales",
+          "authorship": "Engl.",
+          "rank": "order",
+          "status": "accepted"
+        },
+        {
+          "id": "NPBN9",
+          "name": "Fagaceae",
+          "authorship": "Dumort.",
+          "rank": "family",
+          "status": "accepted"
+        },
+        {
+          "id": "V58RW",
+          "name": "Quercoideae",
+          "authorship": "Irvine",
+          "rank": "subfamily",
+          "status": "accepted"
+        },
+        {
+          "id": "8W2YL",
+          "name": "Quercus",
+          "authorship": "L.",
+          "rank": "genus",
+          "status": "accepted"
+        },
+        {
+          "id": "793PC",
+          "name": "Quercus ilex",
+          "authorship": "L.",
+          "rank": "species",
+          "status": "accepted"
+        }
+      ],
+      "source_record_url": "https://api.checklistbank.org/dataset/317037/taxon/793PC",
+      "taxon_page_url": "https://www.catalogueoflife.org/data/taxon/793PC"
+    },
+    {
+      "record_id": "col:317037:6P3VZ",
+      "taxon_id": "6P3VZ",
+      "scientific_name": "Lavandula angustifolia",
+      "authorship": "Mill.",
+      "rank": "species",
+      "taxonomic_status": "accepted",
+      "classification": [
+        {
+          "id": "CS5HF",
+          "name": "Eukaryota",
+          "authorship": "(Chatton, 1925) Whittaker & Margulis, 1978",
+          "rank": "domain",
+          "status": "accepted"
+        },
+        {
+          "id": "P",
+          "name": "Plantae",
+          "rank": "kingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "CMQ8S",
+          "name": "Pteridobiotina",
+          "authorship": "Britton & Brown",
+          "rank": "subkingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "TP",
+          "name": "Tracheophyta",
+          "rank": "phylum",
+          "status": "accepted"
+        },
+        {
+          "id": "MG",
+          "name": "Magnoliopsida",
+          "rank": "class",
+          "status": "accepted"
+        },
+        {
+          "id": "3F4",
+          "name": "Lamiales",
+          "authorship": "Bromhead",
+          "rank": "order",
+          "status": "accepted"
+        },
+        {
+          "id": "PR82T",
+          "name": "Lamiaceae",
+          "authorship": "Martinov",
+          "rank": "family",
+          "status": "accepted"
+        },
+        {
+          "id": "V5KN5",
+          "name": "Nepetoideae",
+          "authorship": "Burnett",
+          "rank": "subfamily",
+          "status": "accepted"
+        },
+        {
+          "id": "V5LJB",
+          "name": "Ocimeae",
+          "authorship": "Dumort.",
+          "rank": "tribe",
+          "status": "accepted"
+        },
+        {
+          "id": "V5GG3",
+          "name": "Lavandulinae",
+          "authorship": "Endl.",
+          "rank": "subtribe",
+          "status": "accepted"
+        },
+        {
+          "id": "8VYR8",
+          "name": "Lavandula",
+          "authorship": "L.",
+          "rank": "genus",
+          "status": "accepted"
+        },
+        {
+          "id": "6P3VZ",
+          "name": "Lavandula angustifolia",
+          "authorship": "Mill.",
+          "rank": "species",
+          "status": "accepted"
+        }
+      ],
+      "source_record_url": "https://api.checklistbank.org/dataset/317037/taxon/6P3VZ",
+      "taxon_page_url": "https://www.catalogueoflife.org/data/taxon/6P3VZ"
+    },
+    {
+      "record_id": "col:317037:77KSK",
+      "taxon_id": "77KSK",
+      "scientific_name": "Pinus pinea",
+      "authorship": "L.",
+      "rank": "species",
+      "taxonomic_status": "accepted",
+      "classification": [
+        {
+          "id": "CS5HF",
+          "name": "Eukaryota",
+          "authorship": "(Chatton, 1925) Whittaker & Margulis, 1978",
+          "rank": "domain",
+          "status": "accepted"
+        },
+        {
+          "id": "P",
+          "name": "Plantae",
+          "rank": "kingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "CMQ8S",
+          "name": "Pteridobiotina",
+          "authorship": "Britton & Brown",
+          "rank": "subkingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "TP",
+          "name": "Tracheophyta",
+          "rank": "phylum",
+          "status": "accepted"
+        },
+        {
+          "id": "C7ZVJ",
+          "name": "Pinopsida",
+          "authorship": "Burnett",
+          "rank": "class",
+          "status": "accepted"
+        },
+        {
+          "id": "C84L5",
+          "name": "Pinidae",
+          "authorship": "Cronquist, Takht. & W.Zimm.",
+          "rank": "subclass",
+          "status": "accepted"
+        },
+        {
+          "id": "C7ZVH",
+          "name": "Pinales",
+          "authorship": "Gorozh.",
+          "rank": "order",
+          "status": "accepted"
+        },
+        {
+          "id": "C7ZVG",
+          "name": "Pinaceae",
+          "authorship": "Spreng. ex Rudolphi",
+          "rank": "family",
+          "status": "accepted"
+        },
+        {
+          "id": "C84WJ",
+          "name": "Pinus",
+          "authorship": "L.",
+          "rank": "genus",
+          "status": "accepted"
+        },
+        {
+          "id": "77KSK",
+          "name": "Pinus pinea",
+          "authorship": "L.",
+          "rank": "species",
+          "status": "accepted"
+        }
+      ],
+      "source_record_url": "https://api.checklistbank.org/dataset/317037/taxon/77KSK",
+      "taxon_page_url": "https://www.catalogueoflife.org/data/taxon/77KSK"
+    },
+    {
+      "record_id": "col:317037:8X58V",
+      "taxon_id": "8X58V",
+      "scientific_name": "Salvia rosmarinus",
+      "authorship": "Spenn.",
+      "rank": "species",
+      "taxonomic_status": "accepted",
+      "classification": [
+        {
+          "id": "CS5HF",
+          "name": "Eukaryota",
+          "authorship": "(Chatton, 1925) Whittaker & Margulis, 1978",
+          "rank": "domain",
+          "status": "accepted"
+        },
+        {
+          "id": "P",
+          "name": "Plantae",
+          "rank": "kingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "CMQ8S",
+          "name": "Pteridobiotina",
+          "authorship": "Britton & Brown",
+          "rank": "subkingdom",
+          "status": "accepted"
+        },
+        {
+          "id": "TP",
+          "name": "Tracheophyta",
+          "rank": "phylum",
+          "status": "accepted"
+        },
+        {
+          "id": "MG",
+          "name": "Magnoliopsida",
+          "rank": "class",
+          "status": "accepted"
+        },
+        {
+          "id": "3F4",
+          "name": "Lamiales",
+          "authorship": "Bromhead",
+          "rank": "order",
+          "status": "accepted"
+        },
+        {
+          "id": "PR82T",
+          "name": "Lamiaceae",
+          "authorship": "Martinov",
+          "rank": "family",
+          "status": "accepted"
+        },
+        {
+          "id": "V5KN5",
+          "name": "Nepetoideae",
+          "authorship": "Burnett",
+          "rank": "subfamily",
+          "status": "accepted"
+        },
+        {
+          "id": "V5L69",
+          "name": "Mentheae",
+          "authorship": "Dumort.",
+          "rank": "tribe",
+          "status": "accepted"
+        },
+        {
+          "id": "V5KT2",
+          "name": "Salviinae",
+          "authorship": "Endl.",
+          "rank": "subtribe",
+          "status": "accepted"
+        },
+        {
+          "id": "8W39F",
+          "name": "Salvia",
+          "authorship": "L.",
+          "rank": "genus",
+          "status": "accepted"
+        },
+        {
+          "id": "8X58V",
+          "name": "Salvia rosmarinus",
+          "authorship": "Spenn.",
+          "rank": "species",
+          "status": "accepted"
+        }
+      ],
+      "source_record_url": "https://api.checklistbank.org/dataset/317037/taxon/8X58V",
+      "taxon_page_url": "https://www.catalogueoflife.org/data/taxon/8X58V"
+    }
+  ]
+}
