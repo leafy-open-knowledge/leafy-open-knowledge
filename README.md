@@ -2,86 +2,90 @@
 
 **Open, provenance-aware botanical knowledge for software, research, and education.**
 
-Leafy Open Knowledge is an independent open-source project for describing botanical observations and taxonomic references in a structured, traceable, uncertainty-aware way.
+Leafy Open Knowledge is an independent open-source project for describing botanical observations, taxonomic references and multilingual plant names in a structured, traceable, uncertainty-aware way.
 
 Its central principle: **record what was observed, distinguish it from what is inferred, and make uncertainty explicit.**
 
 ## Why
 
-Botanical information is often shared as unstructured text or flattened into labels that hide context. That makes observations hard to compare, evidence difficult to assess, and knowledge risky to reuse.
+Botanical information is fragmented across taxonomic backbones, national floras, language resources, scientific literature and community knowledge. Names vary by authority, language, region and time. A useful global resource must preserve those differences instead of flattening them into one supposedly universal answer.
 
-This project provides:
+Leafy Open Knowledge provides:
 - A versioned data model for botanical observations.
-- A small, source-pinned taxonomic reference corpus.
-- Explicit provenance: who recorded a record, when, and how.
-- A separation between observations, interpretations, and hypotheses.
-- Context fields for plant part, life stage, cultivation, and environment.
-- Explicit uncertainty and missing-information fields.
-- A valid way to say that evidence is insufficient.
+- A source-pinned Catalogue of Life reference snapshot.
+- A reproducible, queryable World Flora Online plant taxonomy import.
+- A language-aware schema for sourced vernacular-name assertions.
+- Explicit provenance, source releases, identifiers and licence metadata.
+- A separation between observations, interpretations, hypotheses and taxonomic concepts.
+- Explicit uncertainty and a valid way to abstain when evidence is insufficient.
 
 ## Project status
 
-**Early-stage reference specification and validator.** The schemas and API are versioned but have not yet been established as community standards. Review source, release, and validation status before depending on a record.
-
-## Core concepts
-
-| Concept | Meaning |
-|---|---|
-| Observation | A directly recorded feature or event, with context |
-| Taxon reference | A name usage and classification in a specific source release |
-| Interpretation | A reasoned reading of one or more observations |
-| Hypothesis | A possible explanation that still needs testing |
-| Evidence | A source, image, measurement, specimen, or field note |
-| Provenance | Who or what supplied a record, when, and by which method |
-| Uncertainty | What is unknown, ambiguous, incomplete, or disputed |
-| Abstention | An explicit statement that available evidence is insufficient |
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The multilingual vernacular-name schema and source policy are published, but broad vernacular harvesting, expert review and language coverage have not yet been completed. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
 
 ## Quick start
 
 Python 3.10 or newer.
 
-```bash
-python -m pip install -e ".[dev]"
-pytest
-leafy-ok validate examples/observation.example.json
-leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
-```
+    python -m pip install -e ".[dev]"
+    pytest
+    leafy-ok validate examples/observation.example.json
+    leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
+
+## WFO taxonomic backbone
+
+The pinned World Flora Online Plant List 2026-06 package contains distinct source records:
+
+| Record type | Rows |
+|---|---:|
+| Scientific-name records | 1,663,770 |
+| Taxon concepts | 454,688 |
+| Synonym usages | 1,026,322 |
+| Bibliographic references | 2,549,185 |
+| Type-material records | 353,745 |
+
+These are **not counts of unique accepted species**. They include different record classes and taxonomic ranks. The source archive is CC0 1.0 according to its [Zenodo record](https://doi.org/10.5281/zenodo.20782718). The importer builds an indexed SQLite database locally; large source archives and generated databases are not committed to Git.
+
+See [the WFO backbone guide](docs/wfo-backbone.md) for reproduction instructions, source details and integrity warnings.
+
+## Multilingual names
+
+The project defines a separate, provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. Each assertion is linked to a source-scoped taxon concept and includes language metadata, source record, release, licence, evidence class and review state.
+
+Wikidata's structured data is CC0 and offers multilingual labels, but those labels remain collaborative claims requiring source-quality checks. GBIF exposes vernacular names from checklist datasets; each underlying dataset's licence must be checked independently. Machine translations are never treated as attested plant names.
+
+See [the multilingual names policy](docs/multilingual-names.md).
 
 ## Repository layout
 
-- `schemas/v1/`: versioned JSON Schemas for observations and taxon corpora.
-- `data/taxa/`: pinned, attributed taxonomic reference snapshots.
-- `examples/`: fictional illustrative observation records.
-- `src/leafy_open_knowledge/`: Python validation helpers and CLI.
+- `schemas/v1/`: versioned JSON Schemas.
+- `data/taxa/`: small, pinned, attributed reference snapshots.
+- `examples/`: fictional illustrative records.
+- `src/leafy_open_knowledge/`: Python validation, import and query helpers.
 - `scripts/`: reproducible source snapshot refresh tools.
-- `docs/`: data principles, versioning, and taxon corpus policy.
+- `docs/`: data principles, source policies and reproducibility guides.
 - `tests/`: automated tests.
-
-## Data sources
-
-The first taxon reference snapshot contains five accepted species name usages from Catalogue of Life release 2026-11-20 XR. It preserves the release identifier, DOI, source IDs, classification, access date, and CC BY attribution. See [DATA-SOURCES.md](DATA-SOURCES.md) and [the taxon corpus guide](docs/taxon-reference-corpus.md).
-
-The taxon corpus is not an observation dataset and does not provide diagnostic, ecological, distribution, or care claims. Taxonomic acceptance is scoped to the named source release.
 
 ## Design principles
 
 1. **Observation before explanation.** Store what was seen before assigning a cause.
-2. **Traceability.** Preserve source, method, timestamp, and transformation history where available.
-3. **Uncertainty is data.** Missing or ambiguous information must not be silently converted into certainty.
-4. **No forced conclusion.** An unresolved record is valid when evidence is insufficient.
-5. **Interoperability.** Prefer documented, versioned, machine-readable formats.
-6. **Respect for rights and privacy.** Only contribute material you have the right to share; avoid personal or sensitive data.
+2. **Traceability.** Preserve source, method, timestamp and transformation history.
+3. **Taxonomy is source-scoped.** Preserve competing taxonomic concepts; do not silently choose one.
+4. **Language is evidence.** Never invent vernacular names or silently machine-translate them.
+5. **Uncertainty is data.** Missing, ambiguous or disputed information remains explicit.
+6. **No forced conclusion.** Abstention is valid when evidence is insufficient.
+7. **Respect for rights and communities.** Verify licences and follow consent and community protocols, especially for Indigenous knowledge.
 
 ## Scope and limitations
 
-This repository is a public knowledge format and small reference validator. It is **not** the proprietary Leafy application or its diagnostic engine. It does not guarantee plant identification or diagnosis, replace expert assessment, or treat a model score as calibrated certainty.
+This repository is independent of the proprietary Leafy application and its diagnostic engine. It does not guarantee plant identification or diagnosis, replace expert assessment, or treat a model score as calibrated certainty. It does not yet contain a complete multilingual vernacular-name corpus.
 
-No private Leafy source code, models, weights, datasets, prompts, credentials, services, or user data belong in this repository.
+No private Leafy source code, models, weights, datasets, prompts, credentials, services or user data belong here.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [the data principles](docs/data-principles.md), [the taxon corpus guide](docs/taxon-reference-corpus.md), and [SECURITY.md](SECURITY.md) before submitting changes.
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [the roadmap](docs/roadmap.md), [the data principles](docs/data-principles.md), [the taxon corpus guide](docs/taxon-reference-corpus.md), [the multilingual names policy](docs/multilingual-names.md) and [SECURITY.md](SECURITY.md).
 
 ## Licensing
 
-Code is MIT licensed. Original documentation and examples are CC BY 4.0 unless stated otherwise. The taxon snapshot retains its source attribution and CC BY 4.0 terms. Third-party material retains its original license and attribution requirements.
+Code is MIT licensed. Original documentation and examples are CC BY 4.0 unless stated otherwise. Third-party datasets retain their own licences and attribution requirements; see [DATA-SOURCES.md](DATA-SOURCES.md).

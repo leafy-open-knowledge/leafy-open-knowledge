@@ -27,6 +27,58 @@ class ValidatorTests(unittest.TestCase):
     def test_taxon_corpus_schema_is_valid_json_schema(self) -> None:
         Draft202012Validator.check_schema(load_taxon_corpus_schema())
 
+    def test_vernacular_name_schema_is_valid_and_packaged(self) -> None:
+        public_path = ROOT / "schemas/v1/vernacular-name.schema.json"
+        packaged_path = ROOT / "src/leafy_open_knowledge/schemas/v1/vernacular-name.schema.json"
+        public_schema = json.loads(public_path.read_text(encoding="utf-8"))
+        packaged_schema = json.loads(packaged_path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(public_schema)
+        self.assertEqual(public_schema, packaged_schema)
+
+    def test_vernacular_name_requires_language_and_traceable_provenance(self) -> None:
+        schema = json.loads((ROOT / "schemas/v1/vernacular-name.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        record = {
+            "assertion_id": "wikidata:Q123:en",
+            "taxon_ref": {"provider": "WFO", "taxon_id": "wfo-123", "dataset_release": "2026-06"},
+            "name": {"verbatim": "Example common name"},
+            "language": {"tag_status": "known", "bcp47": "en"},
+            "usage_type": "common",
+            "evidence_class": "attested",
+            "review_status": "verified",
+            "provenance": {
+                "provider": "Example source",
+                "dataset": "Example dataset",
+                "record_id": "123",
+                "retrieved_at": "2026-12-13T00:00:00Z",
+                "license": "CC0"
+            }
+        }
+        self.assertEqual(list(validator.iter_errors(record)), [])
+        del record["provenance"]["record_id"]
+        self.assertTrue(list(validator.iter_errors(record)))
+
+    def test_machine_translated_name_cannot_be_marked_verified(self) -> None:
+        schema = json.loads((ROOT / "schemas/v1/vernacular-name.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        record = {
+            "assertion_id": "machine:1",
+            "taxon_ref": {"provider": "WFO", "taxon_id": "wfo-123", "dataset_release": "2026-06"},
+            "name": {"verbatim": "Translated plant name"},
+            "language": {"tag_status": "known", "bcp47": "fr"},
+            "usage_type": "common",
+            "evidence_class": "machine_translated",
+            "review_status": "verified",
+            "provenance": {
+                "provider": "Translation engine",
+                "dataset": "Generated output",
+                "record_id": "1",
+                "retrieved_at": "2026-12-13T00:00:00Z",
+                "license": "proprietary"
+            }
+        }
+        self.assertTrue(list(validator.iter_errors(record)))
+
     def test_documented_observation_example_is_valid(self) -> None:
         self.assertEqual(validate_file(ROOT / "examples/observation.example.json"), [])
 

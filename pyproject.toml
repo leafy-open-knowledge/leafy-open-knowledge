@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leafy-open-knowledge"
-version = "0.2.0"
-description = "Provenance-aware botanical observations and taxon reference corpora"
+version = "0.3.0"
+description = "Provenance-aware botanical observations, global taxonomy and multilingual plant names"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

@@ -1,35 +1,129 @@
-"""Command-line interface."""
+"""Command-line interface for botanical records and taxonomy datasets."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from pathlib import Path
+from typing import Sequence
 
+from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
 from leafy_open_knowledge.validator import validate_file, validate_taxon_corpus_file
+from leafy_open_knowledge.wfo import build_wfo_database, download_wfo_archive
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="leafy-ok", description="Validate Leafy Open Knowledge records.")
+def _print_json(value: object) -> None:
+    print(json.dumps(value, ensure_ascii=False, indent=2))
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="leafy-ok",
+        description="Validate botanical observations and work with traceable taxonomic data.",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    observation_parser = subparsers.add_parser("validate", help="validate a botanical observation JSON record")
-    observation_parser.add_argument("path", help="path to a botanical observation JSON record")
+    observation = subparsers.add_parser("validate", help="validate a botanical observation JSON record")
+    observation.add_argument("path", help="path to a botanical observation JSON record")
 
-    taxa_parser = subparsers.add_parser("validate-taxa", help="validate a taxon reference corpus JSON file")
-    taxa_parser.add_argument("path", help="path to a taxon reference corpus JSON file")
+    taxa = subparsers.add_parser("validate-taxa", help="validate a small taxon reference corpus JSON file")
+    taxa.add_argument("path", help="path to a taxon reference corpus JSON file")
 
-    args = parser.parse_args()
-    errors = (
-        validate_taxon_corpus_file(args.path)
-        if args.command == "validate-taxa"
-        else validate_file(args.path)
+    wfo = subparsers.add_parser("wfo", help="download, build and query the World Flora Online backbone")
+    wfo_actions = wfo.add_subparsers(dest="wfo_command", required=True)
+
+    fetch = wfo_actions.add_parser("fetch", help="download and checksum-verify the pinned WFO release")
+    fetch.add_argument(
+        "--cache-dir",
+        default=str(Path.home() / ".cache" / "leafy-open-knowledge" / "wfo"),
+        help="directory for the source archive and download manifest",
     )
-    if errors:
-        for error in errors:
-            print(f"ERROR: {error}", file=sys.stderr)
-        return 1
-    print(f"VALID: {args.path}")
-    return 0
+
+    build = wfo_actions.add_parser("build", help="build a source-preserving SQLite database")
+    build.add_argument("--archive", required=True, help="path to the verified WFO ColDP ZIP archive")
+    build.add_argument("--output", required=True, help="output SQLite database path")
+
+    stats = wfo_actions.add_parser("stats", help="show database record counts and source metadata")
+    stats.add_argument("--database", required=True, help="path to the built SQLite database")
+
+    search = wfo_actions.add_parser("search", help="search scientific-name prefixes")
+    search.add_argument("--database", required=True, help="path to the built SQLite database")
+    search.add_argument("--query", required=True, help="scientific-name prefix")
+    search.add_argument("--limit", type=int, default=20)
+
+    taxon = wfo_actions.add_parser("taxon", help="show one accepted taxonomic concept")
+    taxon.add_argument("--database", required=True, help="path to the built SQLite database")
+    taxon.add_argument("--id", required=True, dest="taxon_id", help="WFO taxon identifier")
+
+    synonyms = wfo_actions.add_parser("synonyms", help="list synonym usages for an accepted taxon")
+    synonyms.add_argument("--database", required=True, help="path to the built SQLite database")
+    synonyms.add_argument("--taxon-id", required=True)
+    synonyms.add_argument("--limit", type=int, default=500)
+
+    path = wfo_actions.add_parser("path", help="show the source parent chain for an accepted taxon")
+    path.add_argument("--database", required=True, help="path to the built SQLite database")
+    path.add_argument("--taxon-id", required=True)
+    path.add_argument("--max-depth", type=int, default=128)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "validate":
+        errors = validate_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "validate-taxa":
+        errors = validate_taxon_corpus_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
+    if args.wfo_command == "fetch":
+        archive = download_wfo_archive(Path(args.cache_dir).expanduser())
+        _print_json({"archive": str(archive), "status": "verified"})
+        return 0
+
+    if args.wfo_command == "build":
+        report = build_wfo_database(args.archive, args.output)
+        _print_json(report)
+        return 0
+
+    with TaxonomyDatabase(args.database) as database:
+        if args.wfo_command == "stats":
+            _print_json({"counts": database.counts(), "metadata": database.metadata()})
+            return 0
+        if args.wfo_command == "search":
+            _print_json(database.search_names(args.query, args.limit))
+            return 0
+        if args.wfo_command == "taxon":
+            result = database.get_taxon(args.taxon_id)
+            if result is None:
+                print(f"NOT FOUND: {args.taxon_id}", file=sys.stderr)
+                return 1
+            _print_json(result)
+            return 0
+        if args.wfo_command == "synonyms":
+            _print_json(database.get_synonyms(args.taxon_id, args.limit))
+            return 0
+        if args.wfo_command == "path":
+            _print_json(database.get_taxonomy_path(args.taxon_id, args.max_depth))
+            return 0
+
+    parser.error("Unknown WFO command")
+    return 2
 
 
 if __name__ == "__main__":

@@ -2,6 +2,15 @@
 
 Notable project changes are recorded here.
 
+## 0.3.0 — 2026-12-13
+
+- Added a reproducible importer for the pinned World Flora Online Plant List 2026-06 ColDP release.
+- Added source-preserving SQLite tables, indexes, read-only query helpers and integrity reports.
+- Added WFO CLI commands for fetch, build, stats, search, taxon, synonyms and taxonomy paths.
+- Added a language-aware vernacular-name schema and multilingual source-quality policy.
+- Documented source licences, release identity, local build counts and integrity warnings.
+- Kept large source archives and generated databases outside Git.
+
 ## 0.2.0 — 2026-12-13
 
 - Added a pinned five-species Catalogue of Life taxon reference snapshot.
