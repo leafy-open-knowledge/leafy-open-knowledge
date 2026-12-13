@@ -27,7 +27,7 @@ WDQS_ENDPOINTS = {
 WDQS_ENDPOINT_ENV = "LEAFY_WDQS_ENDPOINT"
 WDQS_MIN_REQUEST_INTERVAL_SECONDS = 0.5
 WDQS_USER_AGENT = (
-    "Leafy-Open-Knowledge/0.6.2 "
+    "Leafy-Open-Knowledge/0.6.3 "
     "(https://github.com/leafy-open-knowledge/leafy-open-knowledge)"
 )
 
@@ -63,6 +63,11 @@ def _assertion_id(statement_id: str, wfo_id: str) -> str:
     mapping_identity = f"{statement_id}|{wfo_id}"
     stable_id = hashlib.sha256(mapping_identity.encode("utf-8")).hexdigest()[:24]
     return f"wikidata-p1843:{stable_id}"
+
+
+def _utc_now() -> str:
+    """Return a second-resolution UTC timestamp for one completed retrieval batch."""
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
@@ -472,7 +477,7 @@ def import_wikidata_vernacular_names(
     if resume:
         state = json.loads(state_path.read_text(encoding="utf-8"))
         expected = {
-            "state_schema_version": 1,
+            "state_schema_version": 2,
             "output_name": output.name,
             "release": release,
             "batch_size": batch_size,
@@ -481,10 +486,18 @@ def import_wikidata_vernacular_names(
         for key, value in expected.items():
             if state.get(key) != value:
                 raise ValueError(f"Resume state mismatch for {key}: {state.get(key)!r} != {value!r}")
-        retrieved_at = state.get("retrieved_at")
+        harvest_started_at = state.get("harvest_started_at")
+        first_batch_retrieved_at = state.get("first_batch_retrieved_at")
+        last_batch_retrieved_at = state.get("last_batch_retrieved_at")
         start_batch = int(state.get("next_batch_index", -1))
         output_bytes = int(state.get("output_bytes", -1))
-        if not isinstance(retrieved_at, str) or not 0 <= start_batch <= len(batches) or output_bytes < 0:
+        if (
+            not isinstance(harvest_started_at, str)
+            or not 0 <= start_batch <= len(batches)
+            or output_bytes < 0
+            or (start_batch > 0 and not isinstance(first_batch_retrieved_at, str))
+            or (start_batch > 0 and not isinstance(last_batch_retrieved_at, str))
+        ):
             raise ValueError("Resume state contains invalid progress metadata")
         if partial_path.stat().st_size < output_bytes:
             raise ValueError("Partial JSONL is shorter than its last durable checkpoint")
@@ -497,17 +510,21 @@ def import_wikidata_vernacular_names(
             raise ValueError("Resume state contains invalid counters")
         counts.update(saved_counts)
     else:
-        retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        harvest_started_at = _utc_now()
+        first_batch_retrieved_at = None
+        last_batch_retrieved_at = None
         partial_path.write_bytes(b"")
         _write_json_atomic(
             state_path,
             {
-                "state_schema_version": 1,
+                "state_schema_version": 2,
                 "output_name": output.name,
                 "release": release,
                 "batch_size": batch_size,
                 "wfo_name_usages_available": len(wfo_ids),
-                "retrieved_at": retrieved_at,
+                "harvest_started_at": harvest_started_at,
+                "first_batch_retrieved_at": first_batch_retrieved_at,
+                "last_batch_retrieved_at": last_batch_retrieved_at,
                 "next_batch_index": 0,
                 "output_bytes": 0,
                 "counts": {},
@@ -518,7 +535,11 @@ def import_wikidata_vernacular_names(
     with partial_path.open("a", encoding="utf-8", newline="\n") as handle:
         for batch_index in range(start_batch, stop_batch):
             payload = fetcher(batches[batch_index], timeout=timeout)
-            records = parse_sparql_results(payload, taxa_by_wfo_id, retrieved_at, release)
+            batch_retrieved_at = _utc_now()
+            if first_batch_retrieved_at is None:
+                first_batch_retrieved_at = batch_retrieved_at
+            last_batch_retrieved_at = batch_retrieved_at
+            records = parse_sparql_results(payload, taxa_by_wfo_id, batch_retrieved_at, release)
             for record in records:
                 handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
                 counts["assertions"] += 1
@@ -529,12 +550,14 @@ def import_wikidata_vernacular_names(
             _write_json_atomic(
                 state_path,
                 {
-                    "state_schema_version": 1,
+                    "state_schema_version": 2,
                     "output_name": output.name,
                     "release": release,
                     "batch_size": batch_size,
                     "wfo_name_usages_available": len(wfo_ids),
-                    "retrieved_at": retrieved_at,
+                    "harvest_started_at": harvest_started_at,
+                    "first_batch_retrieved_at": first_batch_retrieved_at,
+                    "last_batch_retrieved_at": last_batch_retrieved_at,
                     "next_batch_index": batch_index + 1,
                     "output_bytes": partial_path.stat().st_size,
                     "counts": dict(counts),
@@ -553,6 +576,9 @@ def import_wikidata_vernacular_names(
             "batches_completed": counts["batches_completed"],
             "next_batch_index": stop_batch,
             "assertion_count": counts["assertions"],
+            "harvest_started_at": harvest_started_at,
+            "first_batch_retrieved_at": first_batch_retrieved_at,
+            "last_batch_retrieved_at": last_batch_retrieved_at,
             "partial_output": partial_path.name,
             "resume_state": state_path.name,
             "resume_required": True,
@@ -565,7 +591,10 @@ def import_wikidata_vernacular_names(
         "dataset": "Wikidata structured data",
         "license": WIKIDATA_LICENSE,
         "license_url": WIKIDATA_LICENSE_URL,
-        "retrieved_at": retrieved_at,
+        "retrieved_at": last_batch_retrieved_at,
+        "harvest_started_at": harvest_started_at,
+        "first_batch_retrieved_at": first_batch_retrieved_at,
+        "last_batch_retrieved_at": last_batch_retrieved_at,
         "taxonomic_backbone": "World Flora Online",
         "taxonomic_backbone_release": release,
         "identifier_property": "P7715",

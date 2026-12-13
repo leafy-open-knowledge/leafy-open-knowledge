@@ -82,7 +82,7 @@ class WikidataImportTests(unittest.TestCase):
         self.assertEqual(result, {"results": {"bindings": []}})
         self.assertEqual(captured[0][0], WDQS_ENDPOINTS["v2"])
         self.assertEqual(captured[0][1], "POST")
-        self.assertIn("Leafy-Open-Knowledge/0.6.2", captured[0][2]["User-agent"])
+        self.assertIn("Leafy-Open-Knowledge/0.6.3", captured[0][2]["User-agent"])
         self.assertEqual(parse_qs(captured[0][4].decode("utf-8"))["timeout"], ["50s"])
 
         with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "v1"}):
@@ -364,21 +364,39 @@ class WikidataImportTests(unittest.TestCase):
                     rows.append(row("ABCDEF1234567891", "pedunculate oak", "en", wfo_id=SYNONYM_WFO_ID))
                 return {"results": {"bindings": rows}}
 
-            partial = import_wikidata_vernacular_names(
-                database, output, batch_size=1, delay_seconds=0, max_batches=1,
-                fetcher=fetch, sleeper=lambda delay: None,
-            )
-            self.assertEqual(partial["status"], "partial")
-            self.assertFalse(output.exists())
-            self.assertTrue(Path(str(output) + ".partial").is_file())
-            complete = import_wikidata_vernacular_names(
-                database, output, batch_size=1, delay_seconds=0, resume=True,
-                fetcher=fetch, sleeper=lambda delay: None,
-            )
+            timestamps = [
+                "2026-12-13T20:00:00Z",
+                "2026-12-13T20:00:01Z",
+                "2026-12-13T20:00:02Z",
+            ]
+            with patch("leafy_open_knowledge.wikidata._utc_now", side_effect=timestamps):
+                partial = import_wikidata_vernacular_names(
+                    database, output, batch_size=1, delay_seconds=0, max_batches=1,
+                    fetcher=fetch, sleeper=lambda delay: None,
+                )
+                self.assertEqual(partial["status"], "partial")
+                self.assertEqual(partial["harvest_started_at"], timestamps[0])
+                self.assertEqual(partial["first_batch_retrieved_at"], timestamps[1])
+                self.assertEqual(partial["last_batch_retrieved_at"], timestamps[1])
+                state = json.loads(Path(str(output) + ".state.json").read_text(encoding="utf-8"))
+                self.assertEqual(state["state_schema_version"], 2)
+                self.assertFalse(output.exists())
+                self.assertTrue(Path(str(output) + ".partial").is_file())
+                complete = import_wikidata_vernacular_names(
+                    database, output, batch_size=1, delay_seconds=0, resume=True,
+                    fetcher=fetch, sleeper=lambda delay: None,
+                )
             self.assertEqual(complete["status"], "complete")
             self.assertEqual(complete["assertion_count"], 2)
+            self.assertEqual(complete["harvest_started_at"], timestamps[0])
+            self.assertEqual(complete["first_batch_retrieved_at"], timestamps[1])
+            self.assertEqual(complete["last_batch_retrieved_at"], timestamps[2])
             records = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
             self.assertEqual(len(records), 2)
+            self.assertEqual(
+                {record["provenance"]["retrieved_at"] for record in records},
+                {timestamps[1], timestamps[2]},
+            )
             self.assertFalse(Path(str(output) + ".state.json").exists())
             self.assertEqual(validate_vernacular_jsonl_file(output), [])
 

@@ -2,6 +2,12 @@
 
 Notable project changes are recorded here.
 
+## 0.6.3 — 2026-12-13
+
+- Record a distinct UTC retrieval timestamp for every WDQS batch, including resumed imports.
+- Version resumable harvest state to v2 and preserve the harvest start, first-batch and last-batch timestamps.
+- Added a deterministic resume test proving records from separate batches retain separate retrieval timestamps.
+
 ## 0.6.2 — 2026-12-13
 
 - Changed Wikidata assertion identity to the pair of source statement ID and WFO name-usage ID, preserving legitimate one-to-many P7715 crosswalks.
