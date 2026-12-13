@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from leafy_open_knowledge.validator import (
     load_schema,
     load_taxon_corpus_schema,
+    load_vernacular_name_schema,
     validate_file,
     validate_record,
     validate_taxon_corpus,
@@ -34,6 +35,7 @@ class ValidatorTests(unittest.TestCase):
         packaged_schema = json.loads(packaged_path.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(public_schema)
         self.assertEqual(public_schema, packaged_schema)
+        self.assertEqual(packaged_schema, load_vernacular_name_schema())
 
     def test_vernacular_name_requires_language_and_traceable_provenance(self) -> None:
         schema = json.loads((ROOT / "schemas/v1/vernacular-name.schema.json").read_text(encoding="utf-8"))

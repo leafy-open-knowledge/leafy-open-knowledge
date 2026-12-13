@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from leafy_open_knowledge.wikidata import build_sparql_query, import_wikidata_vernacular_names, parse_sparql_results
+from leafy_open_knowledge.validator import validate_vernacular_jsonl_file, validate_vernacular_name
+
+WFO_ID = "wfo-0000000001"
+SYNONYM_WFO_ID = "wfo-0000000002"
+UNLINKED_WFO_ID = "wfo-0000000003"
+RETRIEVED = "2026-12-13T18:00:00Z"
+
+
+def binding(value: str, language: str | None = None) -> dict[str, str]:
+    result = {"type": "literal", "value": value}
+    if language:
+        result["xml:lang"] = language
+    return result
+
+
+def row(
+    statement: str,
+    name: str,
+    language: str,
+    reference: str | None = None,
+    wfo_id: str = WFO_ID,
+) -> dict:
+    result = {
+        "item": {"type": "uri", "value": "http://www.wikidata.org/entity/Q123"},
+        "wfo": binding(wfo_id),
+        "statement": {"type": "uri", "value": f"http://www.wikidata.org/entity/statement/Q123-{statement}"},
+        "name": binding(name, language),
+        "rank": {"type": "uri", "value": "http://wikiba.se/ontology#NormalRank"},
+    }
+    if reference:
+        result.update({
+            "referenceNode": {"type": "uri", "value": f"http://www.wikidata.org/reference/{reference}"},
+            "statedIn": {"type": "uri", "value": "http://www.wikidata.org/entity/Q567"},
+            "referenceUrl": {"type": "uri", "value": f"https://example.org/{reference}"},
+            "retrievedAt": binding("2024-01-01T00:00:00Z"),
+        })
+    return result
+
+
+class WikidataImportTests(unittest.TestCase):
+    def test_query_uses_exact_wfo_identifier_and_non_deprecated_p1843(self) -> None:
+        query = build_sparql_query([WFO_ID])
+        self.assertIn("wdt:P7715", query)
+        self.assertIn("p:P1843", query)
+        self.assertIn("wikibase:DeprecatedRank", query)
+        self.assertIn(WFO_ID, query)
+
+    def test_query_rejects_untrusted_wfo_identifiers(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Invalid WFO"):
+            build_sparql_query(["not-a-wfo-id"])
+
+    def test_parser_preserves_non_latin_name_language_and_all_references(self) -> None:
+        payload = {"results": {"bindings": [
+            row("ABCDEF1234567890", "дуб", "ru", "ref-one"),
+            row("ABCDEF1234567890", "дуб", "ru", "ref-two"),
+        ]}}
+        mapping = {WFO_ID: {
+            "scientific_name": "Quercus robur",
+            "relation_status": "accepted",
+            "accepted_taxon_id": WFO_ID,
+        }}
+        records = parse_sparql_results(payload, mapping, RETRIEVED, "2026-06")
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertEqual(record["name"]["verbatim"], "дуб")
+        self.assertEqual(record["language"], {"bcp47": "ru", "tag_status": "known"})
+        self.assertEqual(record["taxon_ref"]["taxon_id"], WFO_ID)
+        self.assertEqual(record["taxon_ref"]["scientific_name_at_source"], "Quercus robur")
+        self.assertEqual(record["taxon_ref"]["relation_status"], "accepted")
+        self.assertEqual(record["evidence_class"], "community_contributed")
+        self.assertEqual(record["review_status"], "pending")
+        self.assertEqual(len(record["provenance"]["source_references"]), 2)
+        self.assertEqual(record["provenance"]["source_statement_rank"], "NormalRank")
+
+    def test_parser_preserves_synonym_identifier_and_accepted_target(self) -> None:
+        payload = {"results": {"bindings": [
+            row("ABCDEF1234567890", "pedunculate oak", "en", wfo_id=SYNONYM_WFO_ID)
+        ]}}
+        mapping = {SYNONYM_WFO_ID: {
+            "scientific_name": "Quercus pedunculata",
+            "relation_status": "synonym",
+            "accepted_taxon_id": WFO_ID,
+        }}
+        record = parse_sparql_results(payload, mapping, RETRIEVED, "2026-06")[0]
+        self.assertEqual(record["taxon_ref"]["taxon_id"], SYNONYM_WFO_ID)
+        self.assertEqual(record["taxon_ref"]["relation_status"], "synonym")
+        self.assertEqual(record["taxon_ref"]["accepted_taxon_id"], WFO_ID)
+        record["taxon_ref"].pop("accepted_taxon_id")
+        self.assertTrue(validate_vernacular_name(record))
+
+    def test_parser_keeps_unlinked_wfo_name_as_unresolved(self) -> None:
+        payload = {"results": {"bindings": [
+            row("ABCDEF1234567890", "local oak name", "ar", wfo_id=UNLINKED_WFO_ID)
+        ]}}
+        mapping = {UNLINKED_WFO_ID: {
+            "scientific_name": "Quercus localis",
+            "relation_status": "unlinked",
+            "accepted_taxon_id": None,
+        }}
+        record = parse_sparql_results(payload, mapping, RETRIEVED, "2026-06")[0]
+        self.assertEqual(record["taxon_ref"]["relation_status"], "unlinked")
+        self.assertNotIn("accepted_taxon_id", record["taxon_ref"])
+        self.assertEqual(record["taxon_match"]["method"], "unresolved")
+        self.assertEqual(record["taxon_match"]["confidence"], 0.0)
+
+    def test_parser_rejects_unknown_wfo_mapping(self) -> None:
+        payload = {"results": {"bindings": [row("ABCDEF1234567890", "oak", "en")]}}
+        with self.assertRaisesRegex(ValueError, "unknown WFO"):
+            parse_sparql_results(payload, {}, RETRIEVED, "2026-06")
+
+    def test_import_writes_jsonl_and_auditable_report_from_mocked_batch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "wfo.sqlite3"
+            connection = sqlite3.connect(database)
+            connection.executescript("""
+                CREATE TABLE dataset_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE names (id TEXT PRIMARY KEY, scientific_name TEXT NOT NULL);
+                CREATE TABLE taxa (id TEXT PRIMARY KEY, name_id TEXT NOT NULL);
+                CREATE TABLE synonyms (name_id TEXT NOT NULL, taxon_id TEXT NOT NULL);
+            """)
+            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", json.dumps("2026-06")))
+            connection.execute("INSERT INTO names VALUES (?, ?)", ("name-1", "Quercus robur"))
+            connection.execute("INSERT INTO names VALUES (?, ?)", (SYNONYM_WFO_ID, "Quercus pedunculata"))
+            connection.execute("INSERT INTO names VALUES (?, ?)", (UNLINKED_WFO_ID, "Quercus localis"))
+            connection.execute("INSERT INTO taxa VALUES (?, ?)", (WFO_ID, "name-1"))
+            connection.execute("INSERT INTO synonyms VALUES (?, ?)", (SYNONYM_WFO_ID, WFO_ID))
+            connection.commit()
+            connection.close()
+            output = root / "vernacular.jsonl"
+            payload = {"results": {"bindings": [
+                row("ABCDEF1234567890", "дуб", "ru", "ref-one"),
+                row("ABCDEF1234567891", "pedunculate oak", "en", wfo_id=SYNONYM_WFO_ID),
+                row("ABCDEF1234567892", "local oak name", "ar", wfo_id=UNLINKED_WFO_ID),
+            ]}}
+            report = import_wikidata_vernacular_names(
+                database, output, batch_size=10, delay_seconds=0,
+                fetcher=lambda batch, timeout: payload, sleeper=lambda delay: None,
+            )
+            self.assertEqual(report["assertion_count"], 3)
+            self.assertEqual(report["taxonomic_backbone_release"], "2026-06")
+            self.assertEqual(report["accepted_name_usages_available"], 1)
+            self.assertEqual(report["synonym_name_usages_available"], 1)
+            self.assertEqual(report["unlinked_name_usages_available"], 1)
+            self.assertTrue(output.is_file())
+            self.assertTrue(output.with_suffix(".jsonl.report.json").is_file())
+            self.assertEqual(validate_vernacular_jsonl_file(output), [])
+            records = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+            synonym_record = next(item for item in records if item["name"]["verbatim"] == "pedunculate oak")
+            self.assertEqual(synonym_record["taxon_ref"]["accepted_taxon_id"], WFO_ID)
+            unlinked_record = next(item for item in records if item["name"]["verbatim"] == "local oak name")
+            self.assertEqual(unlinked_record["taxon_match"]["method"], "unresolved")
+
+    def test_import_can_resume_after_a_bounded_batch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "wfo.sqlite3"
+            connection = sqlite3.connect(database)
+            connection.executescript("""
+                CREATE TABLE dataset_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE names (id TEXT PRIMARY KEY, scientific_name TEXT NOT NULL);
+                CREATE TABLE taxa (id TEXT PRIMARY KEY, name_id TEXT NOT NULL);
+                CREATE TABLE synonyms (name_id TEXT NOT NULL, taxon_id TEXT NOT NULL);
+            """)
+            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", json.dumps("2026-06")))
+            connection.execute("INSERT INTO names VALUES (?, ?)", ("name-1", "Quercus robur"))
+            connection.execute("INSERT INTO names VALUES (?, ?)", (SYNONYM_WFO_ID, "Quercus pedunculata"))
+            connection.execute("INSERT INTO taxa VALUES (?, ?)", (WFO_ID, "name-1"))
+            connection.execute("INSERT INTO synonyms VALUES (?, ?)", (SYNONYM_WFO_ID, WFO_ID))
+            connection.commit()
+            connection.close()
+            output = root / "resumable.jsonl"
+
+            def fetch(batch, timeout):
+                rows = []
+                if WFO_ID in batch:
+                    rows.append(row("ABCDEF1234567890", "дуб", "ru"))
+                if SYNONYM_WFO_ID in batch:
+                    rows.append(row("ABCDEF1234567891", "pedunculate oak", "en", wfo_id=SYNONYM_WFO_ID))
+                return {"results": {"bindings": rows}}
+
+            partial = import_wikidata_vernacular_names(
+                database, output, batch_size=1, delay_seconds=0, max_batches=1,
+                fetcher=fetch, sleeper=lambda delay: None,
+            )
+            self.assertEqual(partial["status"], "partial")
+            self.assertFalse(output.exists())
+            self.assertTrue(Path(str(output) + ".partial").is_file())
+            complete = import_wikidata_vernacular_names(
+                database, output, batch_size=1, delay_seconds=0, resume=True,
+                fetcher=fetch, sleeper=lambda delay: None,
+            )
+            self.assertEqual(complete["status"], "complete")
+            self.assertEqual(complete["assertion_count"], 2)
+            records = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(records), 2)
+            self.assertFalse(Path(str(output) + ".state.json").exists())
+            self.assertEqual(validate_vernacular_jsonl_file(output), [])
+
+    def test_import_refuses_to_overwrite_existing_output(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            database = root / "wfo.sqlite3"
+            connection = sqlite3.connect(database)
+            connection.executescript("""
+                CREATE TABLE dataset_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE names (id TEXT PRIMARY KEY, scientific_name TEXT NOT NULL);
+                CREATE TABLE taxa (id TEXT PRIMARY KEY, name_id TEXT NOT NULL);
+                CREATE TABLE synonyms (name_id TEXT NOT NULL, taxon_id TEXT NOT NULL);
+            """)
+            connection.commit()
+            connection.close()
+            output = root / "existing.jsonl"
+            output.write_text("keep\n", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                import_wikidata_vernacular_names(database, output)
+            self.assertEqual(output.read_text(encoding="utf-8"), "keep\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

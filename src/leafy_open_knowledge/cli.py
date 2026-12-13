@@ -9,8 +9,13 @@ from pathlib import Path
 from typing import Sequence
 
 from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
-from leafy_open_knowledge.validator import validate_file, validate_taxon_corpus_file
+from leafy_open_knowledge.validator import (
+    validate_file,
+    validate_taxon_corpus_file,
+    validate_vernacular_jsonl_file,
+)
 from leafy_open_knowledge.wfo import build_wfo_database, download_wfo_archive
+from leafy_open_knowledge.wikidata import import_wikidata_vernacular_names
 
 
 def _print_json(value: object) -> None:
@@ -29,6 +34,27 @@ def _build_parser() -> argparse.ArgumentParser:
 
     taxa = subparsers.add_parser("validate-taxa", help="validate a small taxon reference corpus JSON file")
     taxa.add_argument("path", help="path to a taxon reference corpus JSON file")
+
+    vernacular = subparsers.add_parser(
+        "validate-vernacular",
+        help="validate a JSONL file of source-attributed vernacular-name assertions",
+    )
+    vernacular.add_argument("path", help="path to the vernacular-name JSONL file")
+
+    wikidata = subparsers.add_parser("wikidata", help="import multilingual Wikidata botanical names")
+    wikidata_actions = wikidata.add_subparsers(dest="wikidata_command", required=True)
+    wikidata_names = wikidata_actions.add_parser(
+        "vernacular",
+        help="fetch non-deprecated P1843 claims linked by exact WFO P7715 identifiers",
+    )
+    wikidata_names.add_argument("--database", required=True, help="built WFO SQLite database")
+    wikidata_names.add_argument("--output", required=True, help="output JSONL path")
+    wikidata_names.add_argument("--batch-size", type=int, default=500)
+    wikidata_names.add_argument("--delay-seconds", type=float, default=2.0)
+    wikidata_names.add_argument("--max-batches", type=int)
+    wikidata_names.add_argument("--timeout", type=int, default=60)
+    wikidata_names.add_argument("--overwrite", action="store_true")
+    wikidata_names.add_argument("--resume", action="store_true")
 
     wfo = subparsers.add_parser("wfo", help="download, build and query the World Flora Online backbone")
     wfo_actions = wfo.add_subparsers(dest="wfo_command", required=True)
@@ -89,6 +115,29 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"ERROR: {error}", file=sys.stderr)
             return 1
         print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "validate-vernacular":
+        errors = validate_vernacular_jsonl_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "wikidata" and args.wikidata_command == "vernacular":
+        report = import_wikidata_vernacular_names(
+            args.database,
+            args.output,
+            batch_size=args.batch_size,
+            delay_seconds=args.delay_seconds,
+            max_batches=args.max_batches,
+            timeout=args.timeout,
+            overwrite=args.overwrite,
+            resume=args.resume,
+        )
+        _print_json(report)
         return 0
 
     if args.wfo_command == "fetch":

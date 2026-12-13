@@ -2,58 +2,118 @@
 
 ## Objective
 
-Build a global, multilingual layer of documented vernacular plant names linked to stable, source-scoped taxon concepts. Preserve regional usage rather than flattening it into one universal answer.
+Build a global, multilingual layer of documented vernacular plant-name assertions linked to source-scoped taxon identifiers. Preserve regional usage, original scripts and competing evidence rather than flattening names into one universal answer.
 
-Use BCP 47 language tags whenever supported by the source. Preserve original spelling and script. Store transliterations and normalized search forms separately; never replace the source form.
+The goal is broad language coverage, including languages whose names are written in non-Latin scripts. Coverage is measured from imported source records; it is never inferred from the number of languages supported by Unicode or BCP 47.
 
 ## Evidence classes
 
-- attested: explicitly present in a traceable source.
-- expert_verified: reviewed by an accountable botanical or language expert, with review evidence.
-- community_contributed: submitted and awaiting independent review.
-- machine_transliterated: deterministic derived form.
-- machine_translated: discovery hint only, never an attested vernacular name.
+- `attested`: explicitly present in a traceable source and independently reviewed under this project's review policy.
+- `expert_verified`: reviewed by an accountable botanical or language expert, with review evidence.
+- `community_contributed`: a community-maintained claim that has not yet passed this project's independent review.
+- `machine_transliterated`: deterministic derived form, stored separately from the source spelling.
+- `machine_translated`: discovery hint only, never an attested vernacular name.
 
-Only attested and expert_verified records are eligible for default display as established vernacular names.
+Wikidata imports are classified as `community_contributed` and `pending`, even when the Wikidata statement has a reference. A reference is retained as evidence for later review; it does not mean Leafy has independently verified the name.
 
-## Source separation
+Only `attested` and `expert_verified` records are eligible for default display as established vernacular names.
 
-Never merge source taxonomies into an implicit truth. Each taxon mapping retains provider, provider taxon ID, dataset/release, retrieval timestamp, match method and confidence. Ambiguous matches remain unresolved.
+## Wikidata ingestion
+
+Wikidata structured data is CC0. The importer uses two explicit properties:
+
+- P7715 — World Flora Online identifier.
+- P1843 — taxon common name, a monolingual text value whose language tag is preserved.
+
+The exact WFO identifier is used to link the Wikidata item to the pinned WFO 2026-06 name usage. Accepted names, WFO synonym usages and WFO name usages without an accepted/synonym relationship in the pinned snapshot are retained. For a synonym, the record preserves the original WFO identifier, source name, relation status and accepted WFO target; it does not silently rewrite the synonym as the accepted name. Unlinked names remain explicitly unresolved and are never assigned an invented accepted target.
+
+In the pinned WFO 2026-06 database, the 1,663,770 name usages comprise 454,688 accepted usages, 1,026,322 synonym usages and 182,760 usages without an accepted/synonym relationship in this snapshot. These are source-record counts, not unique species counts. “Unlinked” describes the relationship state in this release; it does not by itself prove that a name is invalid.
+
+The importer preserves:
+- Wikidata item ID and statement GUID.
+- Exact P1843 text and its original language tag.
+- Wikidata statement rank (deprecated statements are excluded from the default import).
+- Every reference node returned for the statement, including `stated in`, reference URL and retrieval date when present.
+- WFO source identifier, source spelling, relation status and accepted target for synonyms.
+- Retrieval timestamp, CC0 licence and source attribution.
+
+No language, script, geographic region or community context is guessed when the source does not provide it. Unicode text is retained verbatim; transliterations and translations are separate future assertions, never replacements.
+
+### Reproduce an import
+
+Build the WFO database first, then run a bounded smoke import before a full harvest:
+
+```powershell
+leafy-ok wikidata vernacular `
+  --database E:\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3 `
+  --output E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06.jsonl `
+  --batch-size 500 --delay-seconds 2 --max-batches 1
+
+# Continue from the last durable batch checkpoint
+leafy-ok wikidata vernacular `
+  --database E:\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3 `
+  --output E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06.jsonl `
+  --batch-size 500 --delay-seconds 2 --resume
+```
+
+The bounded run returns `status: partial` and leaves a `.partial` JSONL plus a `.state.json` checkpoint. Continue with the same database, output path and batch size using `--resume`; the final JSONL and companion `.report.json` are published only after every batch completes. If a batch fails, rerun with `--resume` after connectivity recovers. Existing outputs are never overwritten unless `--overwrite` is explicitly supplied; `--resume` and `--overwrite` cannot be combined.
+
+Validate the JSONL export:
+
+```powershell
+leafy-ok validate-vernacular E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06.jsonl
+```
+
+The importer uses POST for long SPARQL queries, sends a descriptive User-Agent, limits each request to a bounded batch, and retries transient errors using `Retry-After` when supplied. Respect the public WDQS limits: a 60-second query deadline, a processing-time budget of 60 seconds per client per minute, 30 failed queries per minute and a limit on parallel requests. Do not parallelize bulk harvesting to try to bypass these limits. See the [WDQS user manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual) and [Wikidata data-access guidance](https://www.wikidata.org/wiki/Wikidata:Data_access).
+
+A successful importer run does not establish linguistic or botanical correctness. The JSONL output and companion report are a source snapshot, not an expert-reviewed global name list.
+
+### Wikidata labels and aliases
+
+Wikidata item labels and aliases can help discover additional language forms, including forms not represented by P1843. They are not imported as established vernacular names in the P1843 pipeline: labels may simply repeat the scientific binomial, may not have a source reference, and have different semantics. A future discovery-only export must keep them in a separate evidence class and exclude binomial-only values from vernacular coverage counts.
+
+## Other source families
 
 | Source | Intended role | Constraint |
 |---|---|---|
 | World Flora Online | Global plant taxonomic backbone | Keep WFO concepts and relations source-scoped. |
 | Catalogue of Life / ChecklistBank | Alternative taxonomy and cross-check | Preserve release and checklist identity. |
-| Wikidata | Multilingual labels and cross-source identifiers | CC0 structured data; statements may be incomplete or unsourced. |
+| Wikidata | Multilingual common-name assertions and cross-source identifiers | CC0 structured data; community claims remain pending review. |
 | GBIF ChecklistBank | Discover vernacular-name extensions | Verify each underlying checklist licence independently. |
 | National/regional floras | Local names and regional context | Require explicit licence, provenance and community protocols. |
+| Specialist botanical and linguistic resources | Underrepresented taxa, languages and scripts | Review provider terms, evidence and community expectations individually. |
 
-Wikidata structured data is CC0, but its statements remain collaborative claims requiring quality checks. GBIF exposes checklist taxon data including vernacular names; each underlying checklist remains independently licensed. See https://www.wikidata.org/wiki/Wikidata:Data_access/en, https://www.wikidata.org/wiki/Wikidata:Licensing and https://techdocs.gbif.org/en/openapi/.
+GBIF exposes checklist taxon data including vernacular names; each underlying checklist remains independently licensed. A GBIF endpoint is not a blanket licence for all records returned. See https://techdocs.gbif.org/en/openapi/ and https://ipt.gbif.org/manual/en/ipt/latest/best-practices-checklists.
 
 ## Record requirements
 
 Each assertion should include a stable assertion ID; source-scoped taxon reference; verbatim name; BCP 47 language tag where known; script and geographic scope where supplied; usage type; evidence and review status; provider, dataset, release, record ID, URL, retrieval date, licence, attribution and taxon-match method.
 
+For linked taxonomic names, preserve the source identifier and relation status. When a synonym is linked to an accepted taxon, retain both IDs and the source's synonym relationship.
+
 Do not infer a language from a country or a region from a language. One common name may refer to several species; homonyms must remain explicit.
 
 ## Indigenous and sensitive knowledge
 
-Do not harvest or republish restricted Indigenous, sacred, medicinal, ceremonial or community-held knowledge merely because it appears online. Require compatible permission and follow community protocols, consent, attribution and benefit-sharing requirements. Provide a takedown/contact process.
+Do not harvest or republish restricted Indigenous, sacred, medicinal, ceremonial or community-held knowledge merely because it appears online. Require compatible permission and follow community protocols, consent, attribution and benefit-sharing requirements. Provide a takedown/contact process. A public web page is not proof that community-held knowledge is unrestricted for bulk reuse.
 
 ## Quality gates
 
-- No source record without source ID and licence evidence.
+- No source record without source ID, retrieval timestamp and licence evidence.
 - No machine translation promoted to an attested name.
 - No automatic acceptance of ambiguous taxon matches.
 - No duplicate suppression that destroys regional variants.
+- Preserve all source statement references and synonym mappings.
 - Publish reproducible counts by language, script, source, evidence class and review state.
-- Preserve raw source values and transformation history.
+- Report source coverage gaps and source bias; do not imply that missing records mean a language lacks plant names.
+- Require independent review before promotion to `attested` or `expert_verified`.
 
 ## Roadmap
 
-1. Publish the language-aware schema and source policy.
-2. Build an auditable Wikidata ingestion path for CC0 labels, aliases and identifiers.
-3. Add GBIF ChecklistBank names only from datasets with verified compatible licences.
-4. Prioritize national floras and authoritative regional datasets.
-5. Establish expert and community review, especially for underrepresented and Indigenous languages.
-6. Publish incremental, versioned exports and queryable databases; keep large raw archives outside Git.
+1. Publish the language-aware schema and source policy. **Done.**
+2. Implement the WFO-linked Wikidata P1843 ingestion path. **Implemented; full harvest and external review remain pending.**
+3. Add a separate discovery-only layer for Wikidata labels and aliases.
+4. Add GBIF ChecklistBank names only from individually reviewed source datasets and licences.
+5. Prioritize national floras, regional checklists and specialist resources with compatible rights.
+6. Establish expert and community review, especially for underrepresented and Indigenous languages.
+7. Publish incremental, versioned exports, coverage reports and queryable databases; keep large raw archives outside Git.

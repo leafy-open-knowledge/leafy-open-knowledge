@@ -5,23 +5,362 @@
   "description": "A source-attributed, language-aware vernacular-name assertion; not a taxonomic synonym.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["assertion_id", "taxon_ref", "name", "language", "usage_type", "evidence_class", "review_status", "provenance"],
+  "required": [
+    "assertion_id",
+    "taxon_ref",
+    "name",
+    "language",
+    "usage_type",
+    "evidence_class",
+    "review_status",
+    "provenance"
+  ],
   "properties": {
-    "assertion_id": {"type": "string", "minLength": 1},
-    "taxon_ref": {"type": "object", "additionalProperties": false, "required": ["provider", "taxon_id", "dataset_release"], "properties": {"provider": {"type": "string", "minLength": 1}, "taxon_id": {"type": "string", "minLength": 1}, "dataset_release": {"type": "string", "minLength": 1}, "scientific_name_at_source": {"type": "string"}}},
-    "name": {"type": "object", "additionalProperties": false, "required": ["verbatim"], "properties": {"verbatim": {"type": "string", "minLength": 1}, "normalized_search_form": {"type": "string"}, "transliteration": {"type": "string"}, "transliteration_scheme": {"type": "string"}}},
-    "language": {"type": "object", "additionalProperties": false, "required": ["tag_status"], "properties": {"bcp47": {"type": "string", "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"}, "tag_status": {"enum": ["known", "unknown", "undetermined"]}, "script": {"type": "string", "pattern": "^[A-Z][a-z]{3}$"}, "region": {"type": "string", "pattern": "^([A-Z]{2}|[0-9]{3})$"}}, "allOf": [{"if": {"properties": {"tag_status": {"const": "known"}}, "required": ["tag_status"]}, "then": {"required": ["bcp47"]}}]},
-    "geographic_scope": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
-    "usage_type": {"enum": ["common", "folk", "indigenous", "regional", "trade", "historical", "cultivar", "other", "unknown"]},
-    "evidence_class": {"enum": ["attested", "expert_verified", "community_contributed", "machine_transliterated", "machine_translated"]},
-    "review_status": {"enum": ["verified", "pending", "rejected", "not_applicable"]},
-    "review": {"type": "object", "additionalProperties": false, "properties": {"reviewer": {"type": "string"}, "reviewed_at": {"type": "string", "format": "date-time"}, "method": {"type": "string"}, "notes": {"type": "string"}}},
-    "taxon_match": {"type": "object", "additionalProperties": false, "properties": {"method": {"enum": ["source_native", "stable_identifier", "expert_mapped", "exact_name", "fuzzy_name", "unresolved"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "notes": {"type": "string"}}},
-    "provenance": {"type": "object", "additionalProperties": false, "required": ["provider", "dataset", "record_id", "retrieved_at", "license"], "properties": {"provider": {"type": "string", "minLength": 1}, "dataset": {"type": "string", "minLength": 1}, "dataset_release": {"type": "string"}, "record_id": {"type": "string", "minLength": 1}, "source_url": {"type": "string", "format": "uri"}, "retrieved_at": {"type": "string", "format": "date-time"}, "license": {"type": "string", "minLength": 1}, "license_url": {"type": "string", "format": "uri"}, "attribution": {"type": "string"}, "source_citation": {"type": "string"}}},
-    "notes": {"type": "string"}
+    "assertion_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taxon_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "taxon_id",
+        "dataset_release"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taxon_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scientific_name_at_source": {
+          "type": "string"
+        },
+        "relation_status": {
+          "enum": [
+            "accepted",
+            "synonym",
+            "unlinked"
+          ]
+        },
+        "accepted_taxon_id": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "relation_status": {
+                "const": "synonym"
+              }
+            },
+            "required": [
+              "relation_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "accepted_taxon_id"
+            ]
+          }
+        }
+      ]
+    },
+    "name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verbatim"
+      ],
+      "properties": {
+        "verbatim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalized_search_form": {
+          "type": "string"
+        },
+        "transliteration": {
+          "type": "string"
+        },
+        "transliteration_scheme": {
+          "type": "string"
+        }
+      }
+    },
+    "language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag_status"
+      ],
+      "properties": {
+        "bcp47": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+        },
+        "tag_status": {
+          "enum": [
+            "known",
+            "unknown",
+            "undetermined"
+          ]
+        },
+        "script": {
+          "type": "string",
+          "pattern": "^[A-Z][a-z]{3}$"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^([A-Z]{2}|[0-9]{3})$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "tag_status": {
+                "const": "known"
+              }
+            },
+            "required": [
+              "tag_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "bcp47"
+            ]
+          }
+        }
+      ]
+    },
+    "geographic_scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "usage_type": {
+      "enum": [
+        "common",
+        "folk",
+        "indigenous",
+        "regional",
+        "trade",
+        "historical",
+        "cultivar",
+        "other",
+        "unknown"
+      ]
+    },
+    "evidence_class": {
+      "enum": [
+        "attested",
+        "expert_verified",
+        "community_contributed",
+        "machine_transliterated",
+        "machine_translated"
+      ]
+    },
+    "review_status": {
+      "enum": [
+        "verified",
+        "pending",
+        "rejected",
+        "not_applicable"
+      ]
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reviewer": {
+          "type": "string"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "method": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "taxon_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "source_native",
+            "stable_identifier",
+            "expert_mapped",
+            "exact_name",
+            "fuzzy_name",
+            "unresolved"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "dataset",
+        "record_id",
+        "retrieved_at",
+        "license"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_release": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "source_citation": {
+          "type": "string"
+        },
+        "source_statement_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_statement_rank": {
+          "enum": [
+            "NormalRank",
+            "PreferredRank",
+            "DeprecatedRank",
+            "unknown"
+          ]
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reference_node_id": {
+                "type": "string"
+              },
+              "stated_in": {
+                "type": "string"
+              },
+              "reference_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "retrieved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
   },
   "allOf": [
-    {"if": {"properties": {"evidence_class": {"enum": ["attested", "expert_verified"]}}, "required": ["evidence_class"]}, "then": {"properties": {"review_status": {"const": "verified"}}}},
-    {"if": {"properties": {"evidence_class": {"enum": ["machine_translated", "machine_transliterated"]}}, "required": ["evidence_class"]}, "then": {"properties": {"review_status": {"enum": ["not_applicable", "pending"]}}}}
+    {
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "enum": [
+              "attested",
+              "expert_verified"
+            ]
+          }
+        },
+        "required": [
+          "evidence_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "review_status": {
+            "const": "verified"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "enum": [
+              "machine_translated",
+              "machine_transliterated"
+            ]
+          }
+        },
+        "required": [
+          "evidence_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "review_status": {
+            "enum": [
+              "not_applicable",
+              "pending"
+            ]
+          }
+        }
+      }
+    }
   ]
 }

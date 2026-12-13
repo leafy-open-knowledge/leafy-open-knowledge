@@ -32,6 +32,17 @@ def load_taxon_corpus_schema() -> dict[str, Any]:
         return json.load(handle)
 
 
+def vernacular_name_schema_path() -> Path:
+    """Return the packaged v1 vernacular-name schema path."""
+    return Path(str(files("leafy_open_knowledge").joinpath("schemas/v1/vernacular-name.schema.json")))
+
+
+def load_vernacular_name_schema() -> dict[str, Any]:
+    """Load the packaged vernacular-name assertion schema."""
+    with vernacular_name_schema_path().open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def _format_errors(record: Any, schema: dict[str, Any]) -> list[str]:
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     errors = sorted(validator.iter_errors(record), key=lambda error: list(map(str, error.absolute_path)))
@@ -121,3 +132,38 @@ def validate_taxon_corpus_file(path: str | Path) -> list[str]:
     except (OSError, json.JSONDecodeError) as error:
         return [f"{file_path}: {error}"]
     return validate_taxon_corpus(record)
+
+
+def validate_vernacular_name(record: Any) -> list[str]:
+    """Validate one source-attributed vernacular-name assertion."""
+    return _format_errors(record, load_vernacular_name_schema())
+
+
+def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
+    """Validate JSONL assertions and reject duplicate assertion identifiers."""
+    file_path = Path(path)
+    errors: list[str] = []
+    seen_ids: set[str] = set()
+    try:
+        with file_path.open("r", encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as error:
+                    errors.append(f"{file_path}:{line_number}: invalid JSON: {error}")
+                    continue
+                for error in validate_vernacular_name(record):
+                    errors.append(f"{file_path}:{line_number}: {error}")
+                if isinstance(record, dict):
+                    assertion_id = record.get("assertion_id")
+                    if isinstance(assertion_id, str):
+                        if assertion_id in seen_ids:
+                            errors.append(
+                                f"{file_path}:{line_number}: duplicate assertion_id {assertion_id!r}"
+                            )
+                        seen_ids.add(assertion_id)
+    except OSError as error:
+        return [f"{file_path}: {error}"]
+    return errors

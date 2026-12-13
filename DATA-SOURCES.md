@@ -26,14 +26,21 @@ The source dataset metadata reports a CC BY licence. Catalogue of Life data page
 
 Suggested attribution: Catalogue of Life (2026). Catalogue of Life, 2026-11-20 XR. https://doi.org/10.48580/dgzzc. Accessed via ChecklistBank API on 2026-12-13.
 
-## Wikidata
+## Wikidata structured botanical names
 
-Wikidata structured data is released under CC0. It is a collaborative, multilingual secondary knowledge base; labels and aliases are claims, not automatically expert-verified botanical names. Any future import must preserve item IDs, language tags, statement references where relevant, retrieval time and exact properties used.
+Wikidata structured data is released under CC0 1.0. The importer uses the World Flora Online identifier property P7715 to link taxon items to the pinned WFO 2026-06 backbone, and the taxon common name property P1843 to retrieve language-tagged vernacular-name claims.
 
-- https://www.wikidata.org/wiki/Wikidata:Data_access/en
-- https://www.wikidata.org/wiki/Wikidata:Licensing
+Imported assertions preserve the Wikidata item and statement identifiers, language tag, statement rank, available reference nodes, stated-in identifiers, reference URLs and retrieval timestamp. WFO synonym usages retain their source identifier and accepted WFO target; name usages without an accepted/synonym relation remain explicitly unresolved. Imported Wikidata claims remain `community_contributed` and `pending`; a Wikidata reference does not imply independent review by this project.
 
-No bulk vernacular-name import is claimed in this release.
+The importer and JSONL validator are implemented. A complete bulk harvest, language/script coverage report and independent expert review have not yet been completed. Wikidata labels and aliases are not included in the P1843 vernacular-name corpus because they may be scientific binomials or unsupported claims; a future discovery layer will keep them separate.
+
+- P7715: https://www.wikidata.org/wiki/Property:P7715
+- P1843: https://www.wikidata.org/wiki/Property:P1843
+- Licence: https://www.wikidata.org/wiki/Wikidata:Licensing
+- Data access: https://www.wikidata.org/wiki/Wikidata:Data_access
+- WDQS usage limits: https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual
+
+Wikidata's structured data is CC0; linked images, non-structured page text and external references retain their own rights and are not imported by this pipeline.
 
 ## GBIF and ChecklistBank
 

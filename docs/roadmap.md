@@ -15,7 +15,9 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 ## Phase 2 — Multilingual vernacular names
 
 - [x] Publish a language-aware assertion schema and source policy.
-- [ ] Implement Wikidata ingestion for multilingual labels, aliases and botanical identifiers, retaining statement references and item IDs.
+- [x] Implement a reproducible Wikidata P1843 importer linked by WFO P7715 identifiers, preserving language tags, statement IDs, references and WFO synonym-to-accepted mappings.
+- [ ] Complete a rate-limit-compliant full Wikidata harvest and publish its source snapshot and coverage report.
+- [ ] Add a separate discovery-only layer for Wikidata labels and aliases; never count them as attested vernacular names by default.
 - [ ] Implement GBIF ChecklistBank ingestion only for individually reviewed source datasets and licences.
 - [ ] Add national/regional floras with compatible licences and explicit source metadata.
 - [ ] Build a language and script coverage report, including missingness and source bias.

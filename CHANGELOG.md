@@ -2,6 +2,14 @@
 
 Notable project changes are recorded here.
 
+## 0.4.0 — 2026-12-13
+
+- Added a reproducible Wikidata P1843 vernacular-name importer linked through WFO P7715 identifiers.
+- Preserved non-Latin text, language tags, statement IDs, references, accepted/synonym mappings and unresolved WFO name usages.
+- Extended the vernacular-name schema with source statement references and synonym-to-accepted taxon links.
+- Added resumable, checkpointed JSONL harvesting and CLI commands for importing and validating multilingual assertions.
+- Kept Wikidata assertions pending independent review; no bulk harvest or expert verification is claimed yet.
+
 ## 0.3.0 — 2026-12-13
 
 - Added a reproducible importer for the pinned World Flora Online Plant List 2026-06 ColDP release.

@@ -41,6 +41,7 @@ The pinned World Flora Online Plant List 2026-06 package contains distinct sourc
 | Scientific-name records | 1,663,770 |
 | Taxon concepts | 454,688 |
 | Synonym usages | 1,026,322 |
+| Unlinked name usages in this snapshot | 182,760 |
 | Bibliographic references | 2,549,185 |
 | Type-material records | 353,745 |
 
@@ -50,9 +51,9 @@ See [the WFO backbone guide](docs/wfo-backbone.md) for reproduction instructions
 
 ## Multilingual names
 
-The project defines a separate, provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. Each assertion is linked to a source-scoped taxon concept and includes language metadata, source record, release, licence, evidence class and review state.
+The project defines a provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. The Wikidata importer links P1843 taxon common-name statements to WFO identifiers (P7715), preserves original language tags, non-Latin scripts, statement IDs and available references, and keeps imported claims pending independent review. WFO synonym identifiers remain linked to their accepted WFO target rather than being silently normalized; WFO name usages without a current accepted/synonym relationship remain explicitly unresolved.
 
-Wikidata's structured data is CC0 and offers multilingual labels, but those labels remain collaborative claims requiring source-quality checks. GBIF exposes vernacular names from checklist datasets; each underlying dataset's licence must be checked independently. Machine translations are never treated as attested plant names.
+The ingestion code is implemented; a full Wikidata harvest, independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. Machine translations are never treated as attested plant names.
 
 See [the multilingual names policy](docs/multilingual-names.md).
 
