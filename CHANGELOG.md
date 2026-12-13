@@ -2,6 +2,13 @@
 
 Notable project changes are recorded here.
 
+## 0.6.2 — 2026-12-13
+
+- Changed Wikidata assertion identity to the pair of source statement ID and WFO name-usage ID, preserving legitimate one-to-many P7715 crosswalks.
+- JSONL validation now rejects duplicate statement-to-WFO mappings while allowing one source statement to map to multiple WFO identifiers.
+- Coverage reports expose the number of multi-mapped source statements.
+- Added parser and validator regression tests for accepted-name/synonym crosswalks.
+
 ## 0.6.1 — 2026-12-13
 
 - Changed coverage-report generation to stream JSONL records instead of materializing the full dataset in memory.

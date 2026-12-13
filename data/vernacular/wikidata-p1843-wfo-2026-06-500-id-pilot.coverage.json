@@ -28,7 +28,7 @@
     "unique_reference_node_count": 168,
     "non_ascii_name_assertion_count": 425,
     "duplicate_assertion_id_count": 0,
-    "duplicate_statement_id_count": 0
+    "multi_mapped_statement_count": 0
   },
   "language_tag_counts": {
     "af": 4,

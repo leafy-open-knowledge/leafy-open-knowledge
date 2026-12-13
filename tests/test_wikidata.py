@@ -82,7 +82,7 @@ class WikidataImportTests(unittest.TestCase):
         self.assertEqual(result, {"results": {"bindings": []}})
         self.assertEqual(captured[0][0], WDQS_ENDPOINTS["v2"])
         self.assertEqual(captured[0][1], "POST")
-        self.assertIn("Leafy-Open-Knowledge/0.5", captured[0][2]["User-agent"])
+        self.assertIn("Leafy-Open-Knowledge/0.6.2", captured[0][2]["User-agent"])
         self.assertEqual(parse_qs(captured[0][4].decode("utf-8"))["timeout"], ["50s"])
 
         with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "v1"}):
@@ -219,6 +219,36 @@ class WikidataImportTests(unittest.TestCase):
         self.assertEqual(record["taxon_ref"]["accepted_taxon_id"], WFO_ID)
         record["taxon_ref"].pop("accepted_taxon_id")
         self.assertTrue(validate_vernacular_name(record))
+
+    def test_parser_preserves_one_statement_mapped_to_accepted_and_synonym_wfo_ids(self) -> None:
+        statement = "ABCDEF1234567890"
+        payload = {"results": {"bindings": [
+            row(statement, "oak name", "en", wfo_id=WFO_ID),
+            row(statement, "oak name", "en", wfo_id=SYNONYM_WFO_ID),
+        ]}}
+        mapping = {
+            WFO_ID: {
+                "scientific_name": "Quercus robur",
+                "relation_status": "accepted",
+                "accepted_taxon_id": WFO_ID,
+            },
+            SYNONYM_WFO_ID: {
+                "scientific_name": "Quercus pedunculata",
+                "relation_status": "synonym",
+                "accepted_taxon_id": WFO_ID,
+            },
+        }
+        records = parse_sparql_results(payload, mapping, RETRIEVED, "2026-06")
+        self.assertEqual(len(records), 2)
+        self.assertEqual(len({record["assertion_id"] for record in records}), 2)
+        self.assertEqual(
+            {record["provenance"]["source_statement_id"] for record in records},
+            {"Q123-" + statement},
+        )
+        self.assertEqual(
+            {record["taxon_ref"]["taxon_id"] for record in records},
+            {WFO_ID, SYNONYM_WFO_ID},
+        )
 
     def test_parser_keeps_unlinked_wfo_name_as_unresolved(self) -> None:
         payload = {"results": {"bindings": [

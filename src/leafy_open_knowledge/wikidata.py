@@ -27,7 +27,7 @@ WDQS_ENDPOINTS = {
 WDQS_ENDPOINT_ENV = "LEAFY_WDQS_ENDPOINT"
 WDQS_MIN_REQUEST_INTERVAL_SECONDS = 0.5
 WDQS_USER_AGENT = (
-    "Leafy-Open-Knowledge/0.5 "
+    "Leafy-Open-Knowledge/0.6.2 "
     "(https://github.com/leafy-open-knowledge/leafy-open-knowledge)"
 )
 
@@ -56,6 +56,13 @@ STATEMENT_PATTERN = re.compile(
 def _chunks(values: list[str], size: int) -> Iterable[list[str]]:
     for start in range(0, len(values), size):
         yield values[start : start + size]
+
+
+def _assertion_id(statement_id: str, wfo_id: str) -> str:
+    """Identify one source statement-to-WFO-name-usage mapping."""
+    mapping_identity = f"{statement_id}|{wfo_id}"
+    stable_id = hashlib.sha256(mapping_identity.encode("utf-8")).hexdigest()[:24]
+    return f"wikidata-p1843:{stable_id}"
 
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
@@ -156,7 +163,7 @@ def parse_sparql_results(
 ) -> list[dict[str, Any]]:
     """Convert SPARQL rows into pending, source-attributed vernacular assertions."""
     bindings = payload.get("results", {}).get("bindings", [])
-    grouped: dict[str, dict[str, Any]] = {}
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
 
     for row in bindings:
         wfo_id = _binding_value(row, "wfo")
@@ -177,8 +184,9 @@ def parse_sparql_results(
 
         qid = qid_match.group(1)
         statement_id = statement_match.group(1)
+        mapping_key = (statement_id, wfo_id)
         entry = grouped.setdefault(
-            statement_id,
+            mapping_key,
             {
                 "wfo_id": wfo_id,
                 "qid": qid,
@@ -200,11 +208,10 @@ def parse_sparql_results(
             entry["references"].append(reference)
 
     records: list[dict[str, Any]] = []
-    for statement_id, entry in sorted(grouped.items()):
+    for (statement_id, wfo_id), entry in sorted(grouped.items()):
         qid = entry["qid"]
-        wfo_id = entry["wfo_id"]
         language_tag = entry["language_tag"]
-        stable_id = hashlib.sha256(statement_id.encode("utf-8")).hexdigest()[:24]
+        assertion_id = _assertion_id(statement_id, wfo_id)
         language: dict[str, str] = {
             "tag_status": "known" if language_tag else "undetermined"
         }
@@ -245,7 +252,7 @@ def parse_sparql_results(
 
         records.append(
             {
-                "assertion_id": f"wikidata-p1843:{stable_id}",
+                "assertion_id": assertion_id,
                 "taxon_ref": taxon_ref,
                 "name": {"verbatim": entry["name"]},
                 "language": language,

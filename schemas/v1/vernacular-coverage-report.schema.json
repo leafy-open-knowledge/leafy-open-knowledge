@@ -39,7 +39,7 @@
     "metrics": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["assertion_count", "taxa_with_assertions", "language_tag_count", "primary_language_subtag_count", "assertions_with_references", "reference_row_count", "unique_reference_node_count", "non_ascii_name_assertion_count", "duplicate_assertion_id_count", "duplicate_statement_id_count"],
+      "required": ["assertion_count", "taxa_with_assertions", "language_tag_count", "primary_language_subtag_count", "assertions_with_references", "reference_row_count", "unique_reference_node_count", "non_ascii_name_assertion_count", "duplicate_assertion_id_count", "multi_mapped_statement_count"],
       "properties": {
         "assertion_count": {"type": "integer", "minimum": 0},
         "taxa_with_assertions": {"type": "integer", "minimum": 0},
@@ -50,7 +50,7 @@
         "unique_reference_node_count": {"type": "integer", "minimum": 0},
         "non_ascii_name_assertion_count": {"type": "integer", "minimum": 0},
         "duplicate_assertion_id_count": {"type": "integer", "minimum": 0},
-        "duplicate_statement_id_count": {"type": "integer", "minimum": 0}
+        "multi_mapped_statement_count": {"type": "integer", "minimum": 0}
       }
     },
     "language_tag_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},

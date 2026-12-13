@@ -45,6 +45,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     taxa: Counter[str] = Counter()
     evidence_classes: Counter[str] = Counter()
     review_statuses: Counter[str] = Counter()
+    statement_ids: Counter[str] = Counter()
     reference_nodes: set[str] = set()
     record_count = 0
     source_reference_rows = 0
@@ -78,6 +79,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
                 non_ascii_assertions += 1
 
             provenance = record["provenance"]
+            statement_ids[provenance["source_statement_id"]] += 1
             retrieved_at.add(provenance["retrieved_at"])
             source_sets.add((
                 provenance["provider"],
@@ -126,7 +128,9 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
             "unique_reference_node_count": len(reference_nodes),
             "non_ascii_name_assertion_count": non_ascii_assertions,
             "duplicate_assertion_id_count": 0,
-            "duplicate_statement_id_count": 0,
+            "multi_mapped_statement_count": sum(
+                1 for count in statement_ids.values() if count > 1
+            ),
         },
         "language_tag_counts": dict(sorted(language_tags.items())),
         "primary_language_counts": dict(sorted(primary_languages.items())),

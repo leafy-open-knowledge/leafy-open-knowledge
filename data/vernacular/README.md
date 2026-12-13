@@ -12,6 +12,7 @@ This directory contains a bounded, reproducible pilot snapshot, not a complete p
 - Language metadata: 87 distinct BCP 47 tags representing 79 primary language subtags.
 - Evidence: 650 assertions include at least one source reference; 879 reference rows and 168 unique reference-node identifiers are preserved.
 - Review: every imported claim is `community_contributed` and `pending`. No independent botanical or linguistic review is claimed.
+- Identity: each assertion ID identifies one Wikidata statement × WFO name-usage mapping. The same source statement may legitimately occur more than once when linked to different WFO identifiers; an exact duplicate mapping is rejected.
 
 ## Files
 

@@ -169,11 +169,11 @@ def validate_vernacular_coverage_report_file(path: str | Path) -> list[str]:
 
 
 def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
-    """Validate JSONL assertions and reject duplicate assertion and statement identifiers."""
+    """Validate JSONL assertions and reject duplicate mapping-assertion identifiers."""
     file_path = Path(path)
     errors: list[str] = []
     seen_ids: set[str] = set()
-    seen_statement_ids: set[str] = set()
+    seen_statement_taxon_mappings: set[tuple[str, str]] = set()
     try:
         with file_path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
@@ -195,14 +195,18 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
                             )
                         seen_ids.add(assertion_id)
                     provenance = record.get("provenance")
-                    if isinstance(provenance, dict):
+                    taxon_ref = record.get("taxon_ref")
+                    if isinstance(provenance, dict) and isinstance(taxon_ref, dict):
                         statement_id = provenance.get("source_statement_id")
-                        if isinstance(statement_id, str):
-                            if statement_id in seen_statement_ids:
+                        taxon_id = taxon_ref.get("taxon_id")
+                        if isinstance(statement_id, str) and isinstance(taxon_id, str):
+                            mapping_key = (statement_id, taxon_id)
+                            if mapping_key in seen_statement_taxon_mappings:
                                 errors.append(
-                                    f"{file_path}:{line_number}: duplicate source_statement_id {statement_id!r}"
+                                    f"{file_path}:{line_number}: duplicate statement-to-taxon mapping "
+                                    f"{statement_id!r} / {taxon_id!r}"
                                 )
-                            seen_statement_ids.add(statement_id)
+                            seen_statement_taxon_mappings.add(mapping_key)
     except OSError as error:
         return [f"{file_path}: {error}"]
     return errors

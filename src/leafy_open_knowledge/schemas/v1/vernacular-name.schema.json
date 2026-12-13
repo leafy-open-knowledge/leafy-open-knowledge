@@ -17,6 +17,7 @@
   ],
   "properties": {
     "assertion_id": {
+      "description": "Stable identifier for one source-statement and WFO-name-usage mapping; the same source statement may appear in multiple mappings.",
       "type": "string",
       "minLength": 1
     },
@@ -34,6 +35,7 @@
           "minLength": 1
         },
         "taxon_id": {
+          "description": "The WFO name-usage identifier matched through the source crosswalk; it may identify an accepted name or a synonym.",
           "type": "string",
           "minLength": 1
         },
@@ -274,6 +276,7 @@
           "type": "string"
         },
         "source_statement_id": {
+          "description": "Wikidata statement identifier. It may repeat across records when the statement is linked to multiple WFO name-usage identifiers.",
           "type": "string",
           "minLength": 1
         },

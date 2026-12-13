@@ -34,7 +34,7 @@ class VernacularCoverageTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["language_tag_count"], 87)
         self.assertEqual(report["metrics"]["primary_language_subtag_count"], 79)
         self.assertEqual(report["metrics"]["assertions_with_references"], 650)
-        self.assertEqual(report["metrics"]["duplicate_statement_id_count"], 0)
+        self.assertEqual(report["metrics"]["multi_mapped_statement_count"], 0)
 
     def test_coverage_report_schema_is_valid_and_packaged_copy_matches(self) -> None:
         public_schema = ROOT / "schemas" / "v1" / "vernacular-coverage-report.schema.json"
@@ -60,18 +60,35 @@ class VernacularCoverageTests(unittest.TestCase):
         self.assertIsNone(_explicit_script_subtag("ru"))
         self.assertIsNone(_explicit_script_subtag("en-us"))
 
-    def test_duplicate_statement_ids_are_rejected_even_with_distinct_assertion_ids(self) -> None:
+    def test_one_statement_can_map_to_multiple_taxa_and_is_reported(self) -> None:
         first = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])
         second = copy.deepcopy(first)
-        second["assertion_id"] = "leafy:test:distinct-assertion-same-statement"
+        second["assertion_id"] = "leafy:test:second-taxon-mapping"
+        second["taxon_ref"]["taxon_id"] = "wfo-9999999999"
         with tempfile.TemporaryDirectory() as temporary:
-            source = Path(temporary) / "duplicate.jsonl"
+            source = Path(temporary) / "multi-mapped.jsonl"
             source.write_text(
                 json.dumps(first, ensure_ascii=False) + "\n"
                 + json.dumps(second, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
-            with self.assertRaisesRegex(ValueError, "duplicate source_statement_id"):
+            report = build_vernacular_coverage_report(source)
+            self.assertEqual(report["metrics"]["assertion_count"], 2)
+            self.assertEqual(report["metrics"]["taxa_with_assertions"], 2)
+            self.assertEqual(report["metrics"]["multi_mapped_statement_count"], 1)
+
+    def test_duplicate_statement_to_taxon_mapping_is_rejected(self) -> None:
+        first = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])
+        second = copy.deepcopy(first)
+        second["assertion_id"] = "leafy:test:duplicate-mapping"
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "duplicate-mapping.jsonl"
+            source.write_text(
+                json.dumps(first, ensure_ascii=False) + "\n"
+                + json.dumps(second, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate statement-to-taxon mapping"):
                 build_vernacular_coverage_report(source)
 
 
