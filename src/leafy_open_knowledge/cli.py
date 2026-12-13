@@ -8,10 +8,15 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from leafy_open_knowledge.coverage import (
+    build_vernacular_coverage_report,
+    write_vernacular_coverage_report,
+)
 from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
 from leafy_open_knowledge.validator import (
     validate_file,
     validate_taxon_corpus_file,
+    validate_vernacular_coverage_report_file,
     validate_vernacular_jsonl_file,
 )
 from leafy_open_knowledge.wfo import build_wfo_database, download_wfo_archive
@@ -40,6 +45,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="validate a JSONL file of source-attributed vernacular-name assertions",
     )
     vernacular.add_argument("path", help="path to the vernacular-name JSONL file")
+
+    coverage = subparsers.add_parser(
+        "coverage-vernacular",
+        help="build a reproducible language, taxon and evidence coverage report from vernacular JSONL",
+    )
+    coverage.add_argument("path", help="path to the vernacular-name JSONL snapshot")
+    coverage.add_argument("--output", help="optional JSON report output path")
+
+    coverage_validation = subparsers.add_parser(
+        "validate-coverage",
+        help="validate a machine-readable vernacular coverage report",
+    )
+    coverage_validation.add_argument("path", help="path to a vernacular coverage report JSON file")
 
     wikidata = subparsers.add_parser("wikidata", help="import multilingual Wikidata botanical names")
     wikidata_actions = wikidata.add_subparsers(dest="wikidata_command", required=True)
@@ -124,6 +142,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"ERROR: {error}", file=sys.stderr)
             return 1
         print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "validate-coverage":
+        errors = validate_vernacular_coverage_report_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "coverage-vernacular":
+        try:
+            report = build_vernacular_coverage_report(args.path)
+            if args.output:
+                output_path = write_vernacular_coverage_report(report, args.output)
+                print(f"WRITTEN: {output_path}")
+        except (OSError, ValueError) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        _print_json(report)
         return 0
 
     if args.command == "wikidata" and args.wikidata_command == "vernacular":

@@ -32,7 +32,7 @@ Wikidata structured data is released under CC0 1.0. The importer uses the World 
 
 Imported assertions preserve the Wikidata item and statement identifiers, language tag, statement rank, available reference nodes, stated-in identifiers, reference URLs and retrieval timestamp. WFO synonym usages retain their source identifier and accepted WFO target; name usages without an accepted/synonym relation remain explicitly unresolved. Imported Wikidata claims remain `community_contributed` and `pending`; a Wikidata reference does not imply independent review by this project.
 
-The importer and JSONL validator are implemented. A complete bulk harvest, language/script coverage report and independent expert review have not yet been completed. Wikidata labels and aliases are not included in the P1843 vernacular-name corpus because they may be scientific binomials or unsupported claims; a future discovery layer will keep them separate.
+The importer, JSONL validator and deterministic language/evidence coverage report are implemented. A bounded pilot queried 500 accepted WFO identifiers and produced 715 assertions across 98 taxa; the pinned JSONL and report are in `data/vernacular/`. A complete global harvest and independent expert review have not yet been completed. Wikidata labels and aliases are not included in the P1843 vernacular-name corpus because they may be scientific binomials or unsupported claims; a future discovery layer will keep them separate.
 
 - P7715: https://www.wikidata.org/wiki/Property:P7715
 - P1843: https://www.wikidata.org/wiki/Property:P1843

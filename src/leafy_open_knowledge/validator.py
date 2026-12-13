@@ -43,6 +43,19 @@ def load_vernacular_name_schema() -> dict[str, Any]:
         return json.load(handle)
 
 
+def vernacular_coverage_schema_path() -> Path:
+    """Return the packaged v1 vernacular coverage report schema path."""
+    return Path(
+        str(files("leafy_open_knowledge").joinpath("schemas/v1/vernacular-coverage-report.schema.json"))
+    )
+
+
+def load_vernacular_coverage_schema() -> dict[str, Any]:
+    """Load the packaged vernacular coverage report schema."""
+    with vernacular_coverage_schema_path().open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def _format_errors(record: Any, schema: dict[str, Any]) -> list[str]:
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     errors = sorted(validator.iter_errors(record), key=lambda error: list(map(str, error.absolute_path)))
@@ -139,11 +152,28 @@ def validate_vernacular_name(record: Any) -> list[str]:
     return _format_errors(record, load_vernacular_name_schema())
 
 
+def validate_vernacular_coverage_report(record: Any) -> list[str]:
+    """Validate one machine-readable vernacular coverage report."""
+    return _format_errors(record, load_vernacular_coverage_schema())
+
+
+def validate_vernacular_coverage_report_file(path: str | Path) -> list[str]:
+    """Load and validate a JSON vernacular coverage report."""
+    file_path = Path(path)
+    try:
+        with file_path.open("r", encoding="utf-8") as handle:
+            record = json.load(handle)
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"{file_path}: {error}"]
+    return validate_vernacular_coverage_report(record)
+
+
 def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
-    """Validate JSONL assertions and reject duplicate assertion identifiers."""
+    """Validate JSONL assertions and reject duplicate assertion and statement identifiers."""
     file_path = Path(path)
     errors: list[str] = []
     seen_ids: set[str] = set()
+    seen_statement_ids: set[str] = set()
     try:
         with file_path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
@@ -164,6 +194,15 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
                                 f"{file_path}:{line_number}: duplicate assertion_id {assertion_id!r}"
                             )
                         seen_ids.add(assertion_id)
+                    provenance = record.get("provenance")
+                    if isinstance(provenance, dict):
+                        statement_id = provenance.get("source_statement_id")
+                        if isinstance(statement_id, str):
+                            if statement_id in seen_statement_ids:
+                                errors.append(
+                                    f"{file_path}:{line_number}: duplicate source_statement_id {statement_id!r}"
+                                )
+                            seen_statement_ids.add(statement_id)
     except OSError as error:
         return [f"{file_path}: {error}"]
     return errors

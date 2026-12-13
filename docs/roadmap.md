@@ -57,7 +57,7 @@ Report these separately; never collapse them into one vanity number:
 
 A record count is not evidence of correctness or adoption. The project succeeds when external users can reproduce, audit and rely on its data for a clearly defined task.
 
-## Research directions — proposed, not implemented
+## Research directions — proposals and pilots
 
 These ideas are intentionally separated from delivered capabilities. Each should begin with a small experiment and a public acceptance criterion.
 
@@ -75,9 +75,11 @@ For each new source release, produce a reproducible change ledger: added/deleted
 
 ### 3. Language Coverage Atlas
 
-Publish a matrix of language × script × taxonomic family × source × evidence class. Show both raw counts and coverage denominators where a source supplies them. Expose geographic or source gaps as missing evidence, never as proof that a language has no plant names.
+**Initial pilot delivered in v0.6.0:** the `coverage-vernacular` CLI produces a deterministic JSON report with BCP 47 tag counts, primary-language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage and integrity metrics. It deliberately does not infer a script from the language or text, and it labels non-ASCII counts as a character metric rather than script classification.
 
-**Pilot:** measure P1843 coverage for three diverse plant families, retain BCP 47 tags and script subtags, and publish an explicit missingness/bias report.
+Next, publish a matrix of language × script × taxonomic family × source × evidence class. Show both raw counts and coverage denominators where a source supplies them. Expose geographic or source gaps as missing evidence, never as proof that a language has no plant names.
+
+**Next pilot:** stratify P1843 coverage across at least three diverse plant families and multiple source backbones, then publish an explicit missingness/bias report.
 
 ### 4. Open Name Resolution Benchmark
 

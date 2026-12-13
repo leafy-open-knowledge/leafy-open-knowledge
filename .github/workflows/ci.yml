@@ -30,6 +30,14 @@ jobs:
         run: leafy-ok validate examples/observation.example.json
       - name: Validate taxon reference corpus
         run: leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
+      - name: Validate multilingual vernacular pilot
+        run: leafy-ok validate-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl
+      - name: Reproduce multilingual coverage atlas
+        run: leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.generated.json
+      - name: Validate multilingual coverage report
+        run: leafy-ok validate-coverage coverage-report.generated.json
+      - name: Compare reproducible coverage snapshot
+        run: python -c "import json; from pathlib import Path; assert json.loads(Path('coverage-report.generated.json').read_text(encoding='utf-8')) == json.loads(Path('data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json').read_text(encoding='utf-8'))"
       - name: Check WFO CLI
         run: leafy-ok wfo --help
       - name: Build wheel

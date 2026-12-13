@@ -41,7 +41,7 @@ No language, script, geographic region or community context is guessed when the 
 
 The WDQS v2 importer uses two sequential queries per batch: first it retrieves P1843 statements and their ranks; then it retrieves reference nodes only for the statement URIs returned by the first query. This avoids a broad optional-reference join that timed out in the v2 backend. Reference requests are spaced by at least 0.5 seconds, each request carries an explicit server-side deadline, and a 504 is surfaced rather than blindly retrying the same expensive query.
 
-A live WDQS v2 pilot on 2026-12-13 used 20 selected accepted taxa from WFO 2026-06 and retrieved 531 assertions. The export contains 86 distinct BCP 47 tags representing 78 primary language subtags (regional and script variants are counted as separate tags); 468 assertions have at least one source reference. All 20 selected taxa have at least one assertion, all records remain pending review, and all 531 passed the JSONL validator. The sample includes non-Latin Unicode text such as Han, Cyrillic, Arabic, Hebrew, Devanagari, Gurmukhi, Bengali, Tamil, Sinhala, Malayalam, Georgian and Thai. This is a deliberately selected 20-taxon integration pilot, not a random sample, a complete harvest or a global coverage claim.
+A live WDQS v2 throughput pilot on 2026-12-13 queried 500 accepted WFO 2026-06 name identifiers: 20 selected known species plus 480 additional accepted WFO taxa. It retrieved 715 assertions across 98 of the 500 queried taxa. The export contains 87 distinct BCP 47 tags representing 79 primary language subtags (regional and script variants are counted separately); 650 assertions have at least one source reference, represented by 879 reference rows and 168 unique reference nodes. A total of 425 name strings contain non-ASCII characters; the sample includes Han, Cyrillic, Arabic, Hebrew, Devanagari, Gurmukhi, Bengali, Tamil, Sinhala, Malayalam, Georgian and Thai text. All 715 records remain pending review, passed the JSONL validator, and have unique assertion and statement identifiers. This is a deterministic throughput pilot, not a random or globally representative sample, a complete harvest or a global coverage claim.
 
 ### Reproduce an import
 
@@ -67,6 +67,19 @@ Validate the JSONL export:
 ```powershell
 leafy-ok validate-vernacular E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06.jsonl
 ```
+
+### Reproduce the language coverage atlas
+
+The repository includes a pinned 500-ID pilot at `data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl` and its deterministic report at `data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json`.
+
+Generate and validate a report for any validated vernacular JSONL snapshot:
+
+```powershell
+leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.json
+leafy-ok validate-coverage coverage-report.json
+```
+
+The report exposes BCP 47 tag counts, primary language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
 
 The importer defaults to the new WDQS v2 endpoint (`https://query-next.wikidata.org/sparql`) and uses POST for bounded SPARQL queries. It sends a descriptive User-Agent, processes batches sequentially and retries transient errors using `Retry-After` when supplied. The previous v1 endpoint remains available during the transition; set `LEAFY_WDQS_ENDPOINT=v1` only if a temporary compatibility fallback is needed. The default v2 endpoint can be changed only through the allowlisted `v1`/`v2` selector.
 

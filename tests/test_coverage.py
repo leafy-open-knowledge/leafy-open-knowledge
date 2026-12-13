@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+from leafy_open_knowledge.coverage import (
+    _explicit_script_subtag,
+    build_vernacular_coverage_report,
+    write_vernacular_coverage_report,
+)
+from leafy_open_knowledge.validator import (
+    validate_vernacular_coverage_report_file,
+    vernacular_coverage_schema_path,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+PILOT = ROOT / "data" / "vernacular" / "wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl"
+PINNED_REPORT = ROOT / "data" / "vernacular" / "wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json"
+
+
+class VernacularCoverageTests(unittest.TestCase):
+    def test_pinned_pilot_coverage_is_reproducible(self) -> None:
+        report = build_vernacular_coverage_report(PILOT)
+        pinned = json.loads(PINNED_REPORT.read_text(encoding="utf-8"))
+        self.assertEqual(report, pinned)
+        self.assertEqual(report["metrics"]["assertion_count"], 715)
+        self.assertEqual(report["metrics"]["taxa_with_assertions"], 98)
+        self.assertEqual(report["metrics"]["language_tag_count"], 87)
+        self.assertEqual(report["metrics"]["primary_language_subtag_count"], 79)
+        self.assertEqual(report["metrics"]["assertions_with_references"], 650)
+        self.assertEqual(report["metrics"]["duplicate_statement_id_count"], 0)
+
+    def test_coverage_report_schema_is_valid_and_packaged_copy_matches(self) -> None:
+        public_schema = ROOT / "schemas" / "v1" / "vernacular-coverage-report.schema.json"
+        packaged_schema = vernacular_coverage_schema_path()
+        schema = json.loads(public_schema.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        self.assertEqual(
+            hashlib.sha256(public_schema.read_bytes()).hexdigest(),
+            hashlib.sha256(packaged_schema.read_bytes()).hexdigest(),
+        )
+        self.assertEqual(validate_vernacular_coverage_report_file(PINNED_REPORT), [])
+
+    def test_report_writer_produces_the_same_deterministic_json(self) -> None:
+        report = build_vernacular_coverage_report(PILOT)
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "coverage.json"
+            write_vernacular_coverage_report(report, output)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), report)
+
+    def test_script_subtags_are_not_inferred_from_language_defaults(self) -> None:
+        self.assertEqual(_explicit_script_subtag("zh-hans"), "hans")
+        self.assertEqual(_explicit_script_subtag("ms-arab"), "arab")
+        self.assertIsNone(_explicit_script_subtag("ru"))
+        self.assertIsNone(_explicit_script_subtag("en-us"))
+
+    def test_duplicate_statement_ids_are_rejected_even_with_distinct_assertion_ids(self) -> None:
+        first = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])
+        second = copy.deepcopy(first)
+        second["assertion_id"] = "leafy:test:distinct-assertion-same-statement"
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "duplicate.jsonl"
+            source.write_text(
+                json.dumps(first, ensure_ascii=False) + "\n"
+                + json.dumps(second, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate source_statement_id"):
+                build_vernacular_coverage_report(source)
+
+
+if __name__ == "__main__":
+    unittest.main()

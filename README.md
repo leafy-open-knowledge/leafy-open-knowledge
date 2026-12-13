@@ -21,7 +21,7 @@ Leafy Open Knowledge provides:
 
 ## Project status
 
-**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The multilingual vernacular-name schema and source policy are published, but broad vernacular harvesting, expert review and language coverage have not yet been completed. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The repository now includes a pinned 500-ID Wikidata vernacular pilot (715 assertions) and a reproducible language/evidence coverage report. Broad harvesting, expert review and global language coverage remain incomplete. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
 
 ## Quick start
 
@@ -31,6 +31,9 @@ Python 3.10 or newer.
     pytest
     leafy-ok validate examples/observation.example.json
     leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
+    leafy-ok validate-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl
+    leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.json
+    leafy-ok validate-coverage coverage-report.json
 
 ## WFO taxonomic backbone
 
@@ -53,7 +56,7 @@ See [the WFO backbone guide](docs/wfo-backbone.md) for reproduction instructions
 
 The project defines a provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. The Wikidata importer links P1843 taxon common-name statements to WFO identifiers (P7715), preserves original language tags, non-Latin scripts, statement IDs and available references, and keeps imported claims pending independent review. It defaults to the new WDQS v2 endpoint; the legacy v1 endpoint is available only through the explicit `LEAFY_WDQS_ENDPOINT=v1` transition setting. WFO synonym identifiers remain linked to their accepted WFO target rather than being silently normalized; WFO name usages without a current accepted/synonym relationship remain explicitly unresolved.
 
-A live WDQS v2 pilot across 20 selected accepted taxa retrieved 531 assertions across 86 distinct BCP 47 tags (78 primary language subtags); 468 assertions had at least one source reference, and the JSONL passed validation. A full Wikidata harvest, independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. Machine translations are never treated as attested plant names.
+A live WDQS v2 throughput pilot queried 500 accepted WFO name identifiers and retrieved 715 assertions across 98 taxa, 87 distinct BCP 47 tags (79 primary language subtags), and 650 assertions with at least one source reference; the JSONL passed validation. The pinned sample is available at [the pilot JSONL](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl), with its [machine-readable coverage report](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json). Reproduce the report with `leafy-ok coverage-vernacular`. This deterministic pilot is not a full harvest or a globally representative sample. Independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. Machine translations are never treated as attested plant names.
 
 See [the multilingual names policy](docs/multilingual-names.md).
 
@@ -61,6 +64,7 @@ See [the multilingual names policy](docs/multilingual-names.md).
 
 - `schemas/v1/`: versioned JSON Schemas.
 - `data/taxa/`: small, pinned, attributed reference snapshots.
+- `data/vernacular/`: a pinned CC0 multilingual pilot and reproducible coverage report.
 - `examples/`: fictional illustrative records.
 - `src/leafy_open_knowledge/`: Python validation, import and query helpers.
 - `scripts/`: reproducible source snapshot refresh tools.

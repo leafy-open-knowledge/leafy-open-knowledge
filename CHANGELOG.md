@@ -2,13 +2,21 @@
 
 Notable project changes are recorded here.
 
+## 0.6.0 — 2026-12-13
+
+- Added a versioned, CC0 Wikidata P1843 pilot snapshot covering 500 accepted WFO identifiers.
+- Added a deterministic multilingual coverage atlas CLI with BCP 47 tag, primary-language, explicit-script, taxon, evidence, reference, review-state and non-ASCII metrics.
+- Added a JSON Schema for coverage reports, atomic report writing, report validation and cross-platform CI reproduction checks.
+- Vernacular JSONL validation now rejects duplicate Wikidata statement identifiers as well as duplicate assertion identifiers.
+- Added tests proving the committed pilot coverage report can be regenerated exactly from its JSONL source.
+
 ## 0.5.0 — 2026-12-13
 
 - Migrated the default Wikidata Query Service endpoint to the new WDQS v2 API.
 - Added an explicit, allowlisted v1 transition override through `LEAFY_WDQS_ENDPOINT`.
 - Split name/statement retrieval from reference retrieval to avoid expensive optional-reference joins on WDQS v2; added server-side query deadlines and fail-fast handling for HTTP 504.
 - Preserved both legacy 16-hex and UUID-form Wikidata statement GUIDs.
-- Added endpoint, query-splitting, rate-limit and GUID tests; completed a live 20-taxon pilot with 531 assertions across 86 distinct BCP 47 tags (78 primary language subtags), 468 assertions with at least one source reference, and a passing JSONL validation.
+- Added endpoint, query-splitting, rate-limit and GUID tests; completed a live 500-ID throughput pilot with 715 assertions across 98 taxa and 87 distinct BCP 47 tags (79 primary language subtags), 650 assertions with at least one source reference, and a passing JSONL validation.
 
 ## 0.4.0 — 2026-12-13
 
