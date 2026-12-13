@@ -2,6 +2,11 @@
 
 Notable project changes are recorded here.
 
+## 0.6.1 — 2026-12-13
+
+- Changed coverage-report generation to stream JSONL records instead of materializing the full dataset in memory.
+- Kept coverage output byte-for-byte deterministic for the pinned pilot; the 10,000-ID partial harvest report also regenerates identically.
+
 ## 0.6.0 — 2026-12-13
 
 - Added a versioned, CC0 Wikidata P1843 pilot snapshot covering 500 accepted WFO identifiers.

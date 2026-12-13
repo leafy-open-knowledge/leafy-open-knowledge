@@ -7,7 +7,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from leafy_open_knowledge.validator import validate_vernacular_coverage_report, validate_vernacular_jsonl_file
+from leafy_open_knowledge.validator import (
+    validate_vernacular_coverage_report,
+    validate_vernacular_jsonl_file,
+)
 
 REPORT_SCHEMA_VERSION = "1.0.0"
 
@@ -30,19 +33,11 @@ def _explicit_script_subtag(language_tag: str) -> str | None:
 
 
 def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
-    """Build deterministic coverage metrics from a validated vernacular JSONL snapshot."""
+    """Build deterministic coverage metrics from a validated, streamed JSONL snapshot."""
     file_path = Path(path)
     errors = validate_vernacular_jsonl_file(file_path)
     if errors:
         raise ValueError("Invalid vernacular JSONL:\n" + "\n".join(errors[:20]))
-
-    records: list[dict[str, Any]] = []
-    with file_path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                records.append(json.loads(line))
-    if not records:
-        raise ValueError("Cannot build a coverage report from an empty JSONL file")
 
     language_tags: Counter[str] = Counter()
     primary_languages: Counter[str] = Counter()
@@ -50,9 +45,8 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     taxa: Counter[str] = Counter()
     evidence_classes: Counter[str] = Counter()
     review_statuses: Counter[str] = Counter()
-    assertion_ids: Counter[str] = Counter()
-    statement_ids: Counter[str] = Counter()
     reference_nodes: set[str] = set()
+    record_count = 0
     source_reference_rows = 0
     assertions_with_references = 0
     non_ascii_assertions = 0
@@ -60,48 +54,51 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     source_sets: set[tuple[str, str, str, str]] = set()
     backbones: set[tuple[str, str]] = set()
 
-    for record in records:
-        language_tag = record["language"]["bcp47"]
-        language_tags[language_tag] += 1
-        primary_languages[language_tag.split("-")[0]] += 1
-        script = _explicit_script_subtag(language_tag)
-        if script:
-            explicit_scripts[script] += 1
+    with file_path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            record_count += 1
 
-        taxon_id = record["taxon_ref"]["taxon_id"]
-        taxa[taxon_id] += 1
-        evidence_classes[record["evidence_class"]] += 1
-        review_statuses[record["review_status"]] += 1
-        assertion_ids[record["assertion_id"]] += 1
-        statement_id = record["provenance"]["source_statement_id"]
-        statement_ids[statement_id] += 1
+            language_tag = record["language"]["bcp47"]
+            language_tags[language_tag] += 1
+            primary_languages[language_tag.split("-")[0]] += 1
+            script = _explicit_script_subtag(language_tag)
+            if script:
+                explicit_scripts[script] += 1
 
-        name = record["name"]["verbatim"]
-        if any(ord(character) > 127 for character in name):
-            non_ascii_assertions += 1
+            taxon_ref = record["taxon_ref"]
+            taxa[taxon_ref["taxon_id"]] += 1
+            backbones.add((taxon_ref["provider"], taxon_ref["dataset_release"]))
+            evidence_classes[record["evidence_class"]] += 1
+            review_statuses[record["review_status"]] += 1
 
-        provenance = record["provenance"]
-        retrieved_at.add(provenance["retrieved_at"])
-        source_sets.add((
-            provenance["provider"],
-            provenance["dataset"],
-            provenance["license"],
-            provenance["license_url"],
-        ))
-        taxon_ref = record["taxon_ref"]
-        backbones.add((taxon_ref["provider"], taxon_ref["dataset_release"]))
+            if any(ord(character) > 127 for character in record["name"]["verbatim"]):
+                non_ascii_assertions += 1
 
-        references = provenance.get("source_references", [])
-        if references:
-            assertions_with_references += 1
-        source_reference_rows += len(references)
-        for reference in references:
-            reference_node_id = reference.get("reference_node_id")
-            if isinstance(reference_node_id, str) and reference_node_id:
-                reference_nodes.add(reference_node_id)
+            provenance = record["provenance"]
+            retrieved_at.add(provenance["retrieved_at"])
+            source_sets.add((
+                provenance["provider"],
+                provenance["dataset"],
+                provenance["license"],
+                provenance["license_url"],
+            ))
 
-    duplicate_assertions = sum(count - 1 for count in assertion_ids.values() if count > 1)
-    duplicate_statements = sum(count - 1 for count in statement_ids.values() if count > 1)
+            references = provenance.get("source_references", [])
+            if references:
+                assertions_with_references += 1
+            source_reference_rows += len(references)
+            for reference in references:
+                reference_node_id = reference.get("reference_node_id")
+                if isinstance(reference_node_id, str) and reference_node_id:
+                    reference_nodes.add(reference_node_id)
+
+    if record_count == 0:
+        raise ValueError("Cannot build a coverage report from an empty JSONL file")
+
+    # The streaming validator rejects duplicate assertion and statement IDs.
     report = {
         "report_schema_version": REPORT_SCHEMA_VERSION,
         "dataset": "Wikidata P1843 vernacular-name assertions",
@@ -120,7 +117,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
             for provider, release in sorted(backbones)
         ],
         "metrics": {
-            "assertion_count": len(records),
+            "assertion_count": record_count,
             "taxa_with_assertions": len(taxa),
             "language_tag_count": len(language_tags),
             "primary_language_subtag_count": len(primary_languages),
@@ -128,8 +125,8 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
             "reference_row_count": source_reference_rows,
             "unique_reference_node_count": len(reference_nodes),
             "non_ascii_name_assertion_count": non_ascii_assertions,
-            "duplicate_assertion_id_count": duplicate_assertions,
-            "duplicate_statement_id_count": duplicate_statements,
+            "duplicate_assertion_id_count": 0,
+            "duplicate_statement_id_count": 0,
         },
         "language_tag_counts": dict(sorted(language_tags.items())),
         "primary_language_counts": dict(sorted(primary_languages.items())),

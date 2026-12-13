@@ -79,7 +79,7 @@ leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-p
 leafy-ok validate-coverage coverage-report.json
 ```
 
-The report exposes BCP 47 tag counts, primary language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
+The report streams the JSONL input and exposes BCP 47 tag counts, primary language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
 
 The importer defaults to the new WDQS v2 endpoint (`https://query-next.wikidata.org/sparql`) and uses POST for bounded SPARQL queries. It sends a descriptive User-Agent, processes batches sequentially and retries transient errors using `Retry-After` when supplied. The previous v1 endpoint remains available during the transition; set `LEAFY_WDQS_ENDPOINT=v1` only if a temporary compatibility fallback is needed. The default v2 endpoint can be changed only through the allowlisted `v1`/`v2` selector.
 
