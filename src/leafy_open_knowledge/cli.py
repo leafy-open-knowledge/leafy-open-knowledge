@@ -52,7 +52,7 @@ def _build_parser() -> argparse.ArgumentParser:
     wikidata_names.add_argument("--batch-size", type=int, default=500)
     wikidata_names.add_argument("--delay-seconds", type=float, default=2.0)
     wikidata_names.add_argument("--max-batches", type=int)
-    wikidata_names.add_argument("--timeout", type=int, default=60)
+    wikidata_names.add_argument("--timeout", type=int, default=50)
     wikidata_names.add_argument("--overwrite", action="store_true")
     wikidata_names.add_argument("--resume", action="store_true")
 

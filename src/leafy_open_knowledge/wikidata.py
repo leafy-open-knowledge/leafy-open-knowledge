@@ -20,16 +20,37 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
+WDQS_ENDPOINTS = {
+    "v2": "https://query-next.wikidata.org/sparql",
+    "v1": "https://query.wikidata.org/sparql",
+}
+WDQS_ENDPOINT_ENV = "LEAFY_WDQS_ENDPOINT"
+WDQS_MIN_REQUEST_INTERVAL_SECONDS = 0.5
 WDQS_USER_AGENT = (
-    "Leafy-Open-Knowledge/0.4 "
+    "Leafy-Open-Knowledge/0.5 "
     "(https://github.com/leafy-open-knowledge/leafy-open-knowledge)"
 )
+
+
+def _wdqs_endpoint() -> str:
+    """Return an official WDQS endpoint; v2 is the default, v1 is transitional."""
+    version = os.environ.get(WDQS_ENDPOINT_ENV, "v2").strip().lower()
+    try:
+        return WDQS_ENDPOINTS[version]
+    except KeyError as error:
+        raise ValueError(
+            f"{WDQS_ENDPOINT_ENV} must be one of: {', '.join(sorted(WDQS_ENDPOINTS))}"
+        ) from error
+
+
 WIKIDATA_LICENSE = "CC0 1.0 Universal"
 WIKIDATA_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 WFO_ID_PATTERN = re.compile(r"^wfo-\d{10}$")
 QID_PATTERN = re.compile(r"/entity/(Q\d+)$")
-STATEMENT_PATTERN = re.compile(r"/statement/(Q\d+-[0-9A-Fa-f]+)$")
+STATEMENT_PATTERN = re.compile(
+    r"^http://www\.wikidata\.org/entity/statement/"
+    r"(Q\d+-(?:[0-9A-Fa-f]{16}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))$"
+)
 
 
 def _chunks(values: list[str], size: int) -> Iterable[list[str]]:
@@ -65,15 +86,11 @@ def build_sparql_query(wfo_ids: Iterable[str]) -> str:
     if invalid:
         raise ValueError(f"Invalid WFO identifiers: {invalid[:3]!r}")
     values = " ".join(json.dumps(value) for value in identifiers)
-    return f"""PREFIX wd: <http://www.wikidata.org/entity/>
-PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+    return f"""PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX p: <http://www.wikidata.org/prop/>
 PREFIX ps: <http://www.wikidata.org/prop/statement/>
-PREFIX pr: <http://www.wikidata.org/prop/reference/>
-PREFIX prov: <http://www.w3.org/ns/prov#>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 SELECT DISTINCT ?item ?wfo ?statement ?name ?rank
-                ?referenceNode ?statedIn ?referenceUrl ?retrievedAt
 WHERE {{
   VALUES ?wfo {{ {values} }}
   ?item wdt:P7715 ?wfo ;
@@ -81,14 +98,29 @@ WHERE {{
   ?statement ps:P1843 ?name ;
              wikibase:rank ?rank .
   FILTER(?rank != wikibase:DeprecatedRank)
-  OPTIONAL {{
-    ?statement prov:wasDerivedFrom ?referenceNode .
-    OPTIONAL {{ ?referenceNode pr:P248 ?statedIn . }}
-    OPTIONAL {{ ?referenceNode pr:P854 ?referenceUrl . }}
-    OPTIONAL {{ ?referenceNode pr:P813 ?retrievedAt . }}
-  }}
 }}
-ORDER BY ?wfo ?item ?statement
+"""
+
+
+def build_sparql_reference_query(statement_uris: Iterable[str]) -> str:
+    """Build a second-stage query for references on already matched statements."""
+    identifiers = sorted(set(statement_uris))
+    if not identifiers:
+        raise ValueError("At least one Wikidata statement URI is required")
+    invalid = [value for value in identifiers if not STATEMENT_PATTERN.fullmatch(value)]
+    if invalid:
+        raise ValueError(f"Invalid Wikidata statement URIs: {invalid[:3]!r}")
+    values = " ".join(f"<{value}>" for value in identifiers)
+    return f"""PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX pr: <http://www.wikidata.org/prop/reference/>
+SELECT DISTINCT ?statement ?referenceNode ?statedIn ?referenceUrl ?retrievedAt
+WHERE {{
+  VALUES ?statement {{ {values} }}
+  ?statement prov:wasDerivedFrom ?referenceNode .
+  OPTIONAL {{ ?referenceNode pr:P248 ?statedIn . }}
+  OPTIONAL {{ ?referenceNode pr:P854 ?referenceUrl . }}
+  OPTIONAL {{ ?referenceNode pr:P813 ?retrievedAt . }}
+}}
 """
 
 
@@ -239,19 +271,20 @@ def parse_sparql_results(
     return records
 
 
-def fetch_sparql_batch(
-    wfo_ids: list[str],
+def _fetch_sparql_json(
+    query: str,
     *,
-    timeout: int = 60,
-    max_retries: int = 3,
-    opener: Callable[..., Any] = urlopen,
-    sleeper: Callable[[float], None] = time.sleep,
+    timeout: int,
+    max_retries: int,
+    opener: Callable[..., Any],
+    sleeper: Callable[[float], None],
 ) -> dict[str, Any]:
-    """Fetch one bounded WDQS batch with conservative retry/backoff."""
-    query = build_sparql_query(wfo_ids)
-    body = urlencode({"query": query, "format": "json"}).encode("utf-8")
+    """Send one WDQS v2 form request with an explicit server-side deadline."""
+    if not 1 <= timeout <= 60:
+        raise ValueError("WDQS timeout must be between 1 and 60 seconds")
+    body = urlencode({"query": query, "timeout": f"{timeout}s"}).encode("utf-8")
     request = Request(
-        WDQS_ENDPOINT,
+        _wdqs_endpoint(),
         data=body,
         headers={
             "Accept": "application/sparql-results+json",
@@ -262,12 +295,14 @@ def fetch_sparql_batch(
     )
     for attempt in range(max_retries + 1):
         try:
-            with opener(request, timeout=timeout) as response:
+            with opener(request, timeout=timeout + 5) as response:
                 if getattr(response, "status", 200) != 200:
                     raise RuntimeError(f"WDQS returned HTTP {response.status}")
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as error:
-            if error.code not in {429, 500, 502, 503, 504} or attempt >= max_retries:
+            # A 504 is normally a deterministic query-plan/deadline failure;
+            # retrying the same expensive query only wastes the public budget.
+            if error.code not in {429, 500, 502, 503} or attempt >= max_retries:
                 raise
             retry_after = error.headers.get("Retry-After") if error.headers else None
             delay = float(retry_after) if retry_after and retry_after.isdigit() else 2 ** attempt
@@ -279,6 +314,66 @@ def fetch_sparql_batch(
     raise RuntimeError("WDQS retry loop ended unexpectedly")
 
 
+def fetch_sparql_batch(
+    wfo_ids: list[str],
+    *,
+    timeout: int = 50,
+    max_retries: int = 3,
+    opener: Callable[..., Any] = urlopen,
+    sleeper: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """Fetch names first, then fetch references only for returned statements."""
+    payload = _fetch_sparql_json(
+        build_sparql_query(wfo_ids),
+        timeout=timeout,
+        max_retries=max_retries,
+        opener=opener,
+        sleeper=sleeper,
+    )
+    bindings = payload.get("results", {}).get("bindings", [])
+    statement_uris = sorted({
+        statement_uri
+        for row in bindings
+        if (statement_uri := _binding_value(row, "statement")) is not None
+    })
+    if not statement_uris:
+        return payload
+
+    references_by_statement: dict[str, list[dict[str, Any]]] = {}
+    for statement_batch in _chunks(statement_uris, 250):
+        sleeper(WDQS_MIN_REQUEST_INTERVAL_SECONDS)
+        reference_payload = _fetch_sparql_json(
+            build_sparql_reference_query(statement_batch),
+            timeout=timeout,
+            max_retries=max_retries,
+            opener=opener,
+            sleeper=sleeper,
+        )
+        for reference_row in reference_payload.get("results", {}).get("bindings", []):
+            statement_uri = _binding_value(reference_row, "statement")
+            if statement_uri:
+                references_by_statement.setdefault(statement_uri, []).append(reference_row)
+
+    combined: list[dict[str, Any]] = []
+    for row in bindings:
+        statement_uri = _binding_value(row, "statement")
+        references = references_by_statement.get(statement_uri or "", [])
+        if references:
+            combined.extend({**row, **reference} for reference in references)
+        else:
+            combined.append(row)
+    payload["results"]["bindings"] = combined
+    return payload
+
+
+def _decode_metadata_value(value: str) -> Any:
+    """Decode JSON-encoded WFO metadata values while preserving plain text fields."""
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        return value
+
+
 def import_wikidata_vernacular_names(
     database_path: str | Path,
     output_path: str | Path,
@@ -286,7 +381,7 @@ def import_wikidata_vernacular_names(
     batch_size: int = 500,
     delay_seconds: float = 2.0,
     max_batches: int | None = None,
-    timeout: int = 60,
+    timeout: int = 50,
     overwrite: bool = False,
     resume: bool = False,
     fetcher: Callable[..., dict[str, Any]] = fetch_sparql_batch,
@@ -295,8 +390,8 @@ def import_wikidata_vernacular_names(
     """Fetch WFO-linked P1843 claims with durable batch checkpoints and resume."""
     if not 1 <= batch_size <= 5000:
         raise ValueError("batch_size must be between 1 and 5000")
-    if delay_seconds < 0 or timeout <= 0:
-        raise ValueError("delay_seconds must be non-negative and timeout positive")
+    if delay_seconds < 0 or not 1 <= timeout <= 60:
+        raise ValueError("delay_seconds must be non-negative and timeout between 1 and 60 seconds")
     if max_batches is not None and max_batches < 1:
         raise ValueError("max_batches must be at least 1")
     if resume and overwrite:
@@ -323,7 +418,7 @@ def import_wikidata_vernacular_names(
     connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
     try:
         metadata = {
-            row[0]: json.loads(row[1])
+            row[0]: _decode_metadata_value(row[1])
             for row in connection.execute("SELECT key, value FROM dataset_metadata")
         }
         release = str(metadata.get("release", "unknown"))

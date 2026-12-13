@@ -39,6 +39,10 @@ The importer preserves:
 
 No language, script, geographic region or community context is guessed when the source does not provide it. Unicode text is retained verbatim; transliterations and translations are separate future assertions, never replacements.
 
+The WDQS v2 importer uses two sequential queries per batch: first it retrieves P1843 statements and their ranks; then it retrieves reference nodes only for the statement URIs returned by the first query. This avoids a broad optional-reference join that timed out in the v2 backend. Reference requests are spaced by at least 0.5 seconds, each request carries an explicit server-side deadline, and a 504 is surfaced rather than blindly retrying the same expensive query.
+
+A live WDQS v2 pilot on 2026-12-13 used 20 selected accepted taxa from WFO 2026-06 and retrieved 531 assertions. The export contains 86 distinct BCP 47 tags representing 78 primary language subtags (regional and script variants are counted as separate tags); 468 assertions have at least one source reference. All 20 selected taxa have at least one assertion, all records remain pending review, and all 531 passed the JSONL validator. The sample includes non-Latin Unicode text such as Han, Cyrillic, Arabic, Hebrew, Devanagari, Gurmukhi, Bengali, Tamil, Sinhala, Malayalam, Georgian and Thai. This is a deliberately selected 20-taxon integration pilot, not a random sample, a complete harvest or a global coverage claim.
+
 ### Reproduce an import
 
 Build the WFO database first, then run a bounded smoke import before a full harvest:
@@ -64,7 +68,9 @@ Validate the JSONL export:
 leafy-ok validate-vernacular E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06.jsonl
 ```
 
-The importer uses POST for long SPARQL queries, sends a descriptive User-Agent, limits each request to a bounded batch, and retries transient errors using `Retry-After` when supplied. Respect the public WDQS limits: a 60-second query deadline, a processing-time budget of 60 seconds per client per minute, 30 failed queries per minute and a limit on parallel requests. Do not parallelize bulk harvesting to try to bypass these limits. See the [WDQS user manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual) and [Wikidata data-access guidance](https://www.wikidata.org/wiki/Wikidata:Data_access).
+The importer defaults to the new WDQS v2 endpoint (`https://query-next.wikidata.org/sparql`) and uses POST for bounded SPARQL queries. It sends a descriptive User-Agent, processes batches sequentially and retries transient errors using `Retry-After` when supplied. The previous v1 endpoint remains available during the transition; set `LEAFY_WDQS_ENDPOINT=v1` only if a temporary compatibility fallback is needed. The default v2 endpoint can be changed only through the allowlisted `v1`/`v2` selector.
+
+Respect the service's current access policy and rate limits. The legacy v1 manual documents a 60-second query deadline, a 60-second per-client processing budget per minute and throttling after excessive failures; v2 publishes a different rate policy and may evolve. Do not copy v1 limits onto v2 or parallelize bulk harvesting to bypass limits. Read the [WDQS v2 API and endpoint guidance](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API), the [WDQS user manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual) and [Wikidata data-access guidance](https://www.wikidata.org/wiki/Wikidata:Data_access) before changing batch size or concurrency.
 
 A successful importer run does not establish linguistic or botanical correctness. The JSONL output and companion report are a source snapshot, not an expert-reviewed global name list.
 

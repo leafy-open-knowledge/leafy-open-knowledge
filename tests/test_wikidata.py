@@ -1,12 +1,23 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import parse_qs
+from unittest.mock import patch
 
-from leafy_open_knowledge.wikidata import build_sparql_query, import_wikidata_vernacular_names, parse_sparql_results
+from leafy_open_knowledge.wikidata import (
+    WDQS_ENDPOINTS,
+    build_sparql_query,
+    build_sparql_reference_query,
+    fetch_sparql_batch,
+    import_wikidata_vernacular_names,
+    parse_sparql_results,
+)
 from leafy_open_knowledge.validator import validate_vernacular_jsonl_file, validate_vernacular_name
 
 WFO_ID = "wfo-0000000001"
@@ -47,12 +58,124 @@ def row(
 
 
 class WikidataImportTests(unittest.TestCase):
+    def test_fetch_defaults_to_wdqs_v2_and_allows_explicit_v1_transition(self) -> None:
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self):
+                return b'{"results":{"bindings":[]}}'
+
+        captured = []
+
+        def opener(request, timeout):
+            captured.append((request.full_url, request.get_method(), request.headers, timeout, request.data))
+            return Response()
+
+        with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "v2"}):
+            result = fetch_sparql_batch([WFO_ID], max_retries=0, opener=opener)
+        self.assertEqual(result, {"results": {"bindings": []}})
+        self.assertEqual(captured[0][0], WDQS_ENDPOINTS["v2"])
+        self.assertEqual(captured[0][1], "POST")
+        self.assertIn("Leafy-Open-Knowledge/0.5", captured[0][2]["User-agent"])
+        self.assertEqual(parse_qs(captured[0][4].decode("utf-8"))["timeout"], ["50s"])
+
+        with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "v1"}):
+            fetch_sparql_batch([WFO_ID], max_retries=0, opener=opener)
+        self.assertEqual(captured[1][0], WDQS_ENDPOINTS["v1"])
+
+    def test_fetch_rejects_unrecognized_endpoint_selection(self) -> None:
+        with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "https://example.org/sparql"}):
+            with self.assertRaisesRegex(ValueError, "LEAFY_WDQS_ENDPOINT"):
+                fetch_sparql_batch([WFO_ID], max_retries=0, opener=lambda *args, **kwargs: self.fail("network call"))
+
+    def test_fetch_does_not_retry_a_wdqs_504(self) -> None:
+        calls = []
+
+        def opener(request, timeout):
+            calls.append(request)
+            raise HTTPError(request.full_url, 504, "Gateway Timeout", {}, None)
+
+        with self.assertRaises(HTTPError):
+            fetch_sparql_batch(
+                [WFO_ID],
+                max_retries=3,
+                opener=opener,
+                sleeper=lambda delay: self.fail("unexpected retry"),
+            )
+        self.assertEqual(len(calls), 1)
+
+    def test_fetch_separates_statement_and_reference_queries(self) -> None:
+        statement_row = row("ABCDEF1234567890", "common oak", "en")
+        statement_uri = statement_row["statement"]["value"]
+        reference_row = {
+            "statement": {"type": "uri", "value": statement_uri},
+            "referenceNode": {"type": "uri", "value": "http://www.wikidata.org/reference/ref-one"},
+            "statedIn": {"type": "uri", "value": "http://www.wikidata.org/entity/Q567"},
+        }
+        payloads = iter([
+            {"results": {"bindings": [statement_row]}},
+            {"results": {"bindings": [reference_row]}},
+        ])
+        requests = []
+
+        class Response:
+            status = 200
+
+            def __init__(self, payload):
+                self.payload = payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self):
+                return json.dumps(self.payload).encode("utf-8")
+
+        def opener(request, timeout):
+            requests.append(request)
+            return Response(next(payloads))
+
+        delays = []
+        result = fetch_sparql_batch(
+            [WFO_ID], max_retries=0, opener=opener, sleeper=delays.append
+        )
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(delays, [0.5])
+        main_query = parse_qs(requests[0].data.decode("utf-8"))["query"][0]
+        reference_query = parse_qs(requests[1].data.decode("utf-8"))["query"][0]
+        self.assertNotIn("prov:wasDerivedFrom", main_query)
+        self.assertIn("VALUES ?statement", reference_query)
+        combined = result["results"]["bindings"]
+        self.assertEqual(len(combined), 1)
+        self.assertEqual(combined[0]["referenceNode"], reference_row["referenceNode"])
+
+    def test_reference_query_accepts_uuid_statement_guids(self) -> None:
+        statement_uri = (
+            "http://www.wikidata.org/entity/statement/"
+            "Q165145-00C2FA09-749B-482B-8842-2B32321FFCC0"
+        )
+        query = build_sparql_reference_query([statement_uri])
+        self.assertIn(f"<{statement_uri}>", query)
+
+    def test_reference_query_rejects_non_wikidata_statement_uris(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Invalid Wikidata statement"):
+            build_sparql_reference_query(["https://example.org/statement/Q1-ABC"])
+
     def test_query_uses_exact_wfo_identifier_and_non_deprecated_p1843(self) -> None:
         query = build_sparql_query([WFO_ID])
         self.assertIn("wdt:P7715", query)
         self.assertIn("p:P1843", query)
         self.assertIn("wikibase:DeprecatedRank", query)
         self.assertIn(WFO_ID, query)
+        self.assertNotIn("prov:wasDerivedFrom", query)
 
     def test_query_rejects_untrusted_wfo_identifiers(self) -> None:
         with self.assertRaisesRegex(ValueError, "Invalid WFO"):
@@ -112,6 +235,21 @@ class WikidataImportTests(unittest.TestCase):
         self.assertEqual(record["taxon_match"]["method"], "unresolved")
         self.assertEqual(record["taxon_match"]["confidence"], 0.0)
 
+    def test_parser_accepts_uuid_statement_guid(self) -> None:
+        payload = {"results": {"bindings": [
+            row("00C2FA09-749B-482B-8842-2B32321FFCC0", "common oak", "en")
+        ]}}
+        mapping = {WFO_ID: {
+            "scientific_name": "Quercus robur",
+            "relation_status": "accepted",
+            "accepted_taxon_id": WFO_ID,
+        }}
+        record = parse_sparql_results(payload, mapping, RETRIEVED, "2026-06")[0]
+        self.assertEqual(
+            record["provenance"]["source_statement_id"],
+            "Q123-00C2FA09-749B-482B-8842-2B32321FFCC0",
+        )
+
     def test_parser_rejects_unknown_wfo_mapping(self) -> None:
         payload = {"results": {"bindings": [row("ABCDEF1234567890", "oak", "en")]}}
         with self.assertRaisesRegex(ValueError, "unknown WFO"):
@@ -128,7 +266,11 @@ class WikidataImportTests(unittest.TestCase):
                 CREATE TABLE taxa (id TEXT PRIMARY KEY, name_id TEXT NOT NULL);
                 CREATE TABLE synonyms (name_id TEXT NOT NULL, taxon_id TEXT NOT NULL);
             """)
-            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", json.dumps("2026-06")))
+            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", "2026-06"))
+            connection.execute(
+                "INSERT INTO dataset_metadata VALUES (?, ?)",
+                ("archive", json.dumps({"filename": "wfo_plantlist_2026-06.zip"})),
+            )
             connection.execute("INSERT INTO names VALUES (?, ?)", ("name-1", "Quercus robur"))
             connection.execute("INSERT INTO names VALUES (?, ?)", (SYNONYM_WFO_ID, "Quercus pedunculata"))
             connection.execute("INSERT INTO names VALUES (?, ?)", (UNLINKED_WFO_ID, "Quercus localis"))
@@ -171,7 +313,11 @@ class WikidataImportTests(unittest.TestCase):
                 CREATE TABLE taxa (id TEXT PRIMARY KEY, name_id TEXT NOT NULL);
                 CREATE TABLE synonyms (name_id TEXT NOT NULL, taxon_id TEXT NOT NULL);
             """)
-            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", json.dumps("2026-06")))
+            connection.execute("INSERT INTO dataset_metadata VALUES (?, ?)", ("release", "2026-06"))
+            connection.execute(
+                "INSERT INTO dataset_metadata VALUES (?, ?)",
+                ("archive", json.dumps({"filename": "wfo_plantlist_2026-06.zip"})),
+            )
             connection.execute("INSERT INTO names VALUES (?, ?)", ("name-1", "Quercus robur"))
             connection.execute("INSERT INTO names VALUES (?, ?)", (SYNONYM_WFO_ID, "Quercus pedunculata"))
             connection.execute("INSERT INTO taxa VALUES (?, ?)", (WFO_ID, "name-1"))

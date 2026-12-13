@@ -56,3 +56,60 @@ Report these separately; never collapse them into one vanity number:
 - Package downloads and citations, with caveats about automated traffic.
 
 A record count is not evidence of correctness or adoption. The project succeeds when external users can reproduce, audit and rely on its data for a clearly defined task.
+
+## Research directions — proposed, not implemented
+
+These ideas are intentionally separated from delivered capabilities. Each should begin with a small experiment and a public acceptance criterion.
+
+### 1. Source-scoped botanical knowledge graph
+
+Represent each provider's taxon concept and name usage as its own node. Add explicit, typed edges for exact identifier matches, accepted-name relations, synonymy, parent-child classification, replacement identifiers and unresolved candidate links. Never merge two provider concepts just because their scientific-name strings match.
+
+**Pilot:** compare 100 stratified plant names across WFO, Catalogue of Life and one regional checklist. Measure exact matches, one-to-many mappings, conflicts and unresolved cases against a manually reviewed sample.
+
+### 2. Taxonomy Diff Observatory
+
+For each new source release, produce a reproducible change ledger: added/deleted identifiers, changed status, rank, parent, synonym target, authorship and spelling. Separate source edits from Leafy's interpretation, and generate a review queue for potentially consequential changes.
+
+**Pilot:** diff two consecutive WFO releases and manually verify a sample of each change class. Acceptance requires deterministic output and zero silent identifier reassignment.
+
+### 3. Language Coverage Atlas
+
+Publish a matrix of language × script × taxonomic family × source × evidence class. Show both raw counts and coverage denominators where a source supplies them. Expose geographic or source gaps as missing evidence, never as proof that a language has no plant names.
+
+**Pilot:** measure P1843 coverage for three diverse plant families, retain BCP 47 tags and script subtags, and publish an explicit missingness/bias report.
+
+### 4. Open Name Resolution Benchmark
+
+Create a public, expert-reviewed evaluation set containing positive matches and difficult negatives: homonyms, near-spellings, historical synonyms, cultivar names, trade names, OCR noise, transliterations and names shared across taxa. Evaluate precision, recall, calibration and abstention separately by language and script.
+
+**Pilot:** start with 500 adjudicated examples across at least five scripts. Keep the hidden test split out of the training/tuning loop; publish the annotation guide and disagreement rate.
+
+### 5. Proof-carrying data releases
+
+Every generated release should ship with a machine-readable build manifest: exact source versions and DOI/URLs, licence decisions, checksums, transformation version, counts, validation results, exclusions and known limitations. A user should be able to reproduce the same release from the manifest without trusting an undocumented manual process.
+
+**Pilot:** generate a manifest for one WFO + Wikidata snapshot and verify it from a clean environment before adding signatures or attestations.
+
+### 6. Community review without popularity contests
+
+Build a review queue where a proposed correction includes the source evidence, taxon concept, language/region scope and conflict history. Reviewer expertise and conflicts of interest should be visible; consensus should not be decided by raw votes. Provide an appeal and correction/takedown path, especially for Indigenous and community-held knowledge.
+
+**Pilot:** publish a review protocol and test it on a small, low-sensitivity set with volunteer botanists and language specialists before accepting community submissions at scale.
+
+### 7. A stable adapter contract for new data providers
+
+Define a small provider-adapter interface and source manifest so every new checklist is ingested with the same minimum guarantees: provider identity, dataset key, release, licence evidence, record identifier, retrieval time, raw payload lineage and validation report. Provider-specific fields remain available rather than being discarded by a lowest-common-denominator schema.
+
+**Pilot:** implement a second adapter only after a dataset's licence and provenance have been reviewed; test that the same record can be reproduced from its source manifest.
+
+### Proposed order
+
+1. Finish and validate the first real Wikidata v2 harvest.
+2. Publish the Language Coverage Atlas for that bounded snapshot.
+3. Build the Taxonomy Diff Observatory using two pinned WFO releases.
+4. Run the 100-name cross-backbone graph pilot.
+5. Establish the contribution/review protocol before opening large-scale community intake.
+6. Build the benchmark and proof-carrying release pipeline as independent, testable products.
+
+These directions are research proposals, not claims about existing functionality or promised results.

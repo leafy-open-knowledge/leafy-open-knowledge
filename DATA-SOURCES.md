@@ -38,7 +38,12 @@ The importer and JSONL validator are implemented. A complete bulk harvest, langu
 - P1843: https://www.wikidata.org/wiki/Property:P1843
 - Licence: https://www.wikidata.org/wiki/Wikidata:Licensing
 - Data access: https://www.wikidata.org/wiki/Wikidata:Data_access
-- WDQS usage limits: https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual
+- WDQS v2 API: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API
+- WDQS v2 endpoint: https://query-next.wikidata.org/sparql
+- WDQS v1 transition endpoint: https://query.wikidata.org/sparql (legacy availability through June 2027; service degradation may begin in February 2027, so migration is recommended).
+- WDQS usage limits and access policy: https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual
+
+The importer defaults to WDQS v2. Set `LEAFY_WDQS_ENDPOINT=v1` only as an explicit temporary compatibility override; unsupported endpoint values are rejected. The importer retrieves statements and references in separate sequential requests, spaces reference queries by at least 0.5 seconds, sends an explicit server-side timeout and surfaces HTTP 504 rather than retrying the same expensive query. Bulk harvesting must remain sequential, bounded, resumable and responsive to HTTP 429 / `Retry-After`.
 
 Wikidata's structured data is CC0; linked images, non-structured page text and external references retain their own rights and are not imported by this pipeline.
 
