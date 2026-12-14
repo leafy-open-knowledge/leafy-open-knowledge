@@ -174,6 +174,11 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
     errors: list[str] = []
     seen_ids: set[str] = set()
     seen_statement_taxon_mappings: set[tuple[str, str]] = set()
+    # Compile the schema once per file. Re-reading and recompiling it for every
+    # JSONL row makes large, otherwise streaming harvests needlessly expensive.
+    validator = Draft202012Validator(
+        load_vernacular_name_schema(), format_checker=FormatChecker()
+    )
     try:
         with file_path.open("r", encoding="utf-8") as handle:
             for line_number, line in enumerate(handle, start=1):
@@ -184,8 +189,13 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
                 except json.JSONDecodeError as error:
                     errors.append(f"{file_path}:{line_number}: invalid JSON: {error}")
                     continue
-                for error in validate_vernacular_name(record):
-                    errors.append(f"{file_path}:{line_number}: {error}")
+                schema_errors = sorted(
+                    validator.iter_errors(record),
+                    key=lambda error: list(map(str, error.absolute_path)),
+                )
+                for error in schema_errors:
+                    location = "/".join(map(str, error.absolute_path)) or "<root>"
+                    errors.append(f"{file_path}:{line_number}: {location}: {error.message}")
                 if isinstance(record, dict):
                     assertion_id = record.get("assertion_id")
                     if isinstance(assertion_id, str):
@@ -210,3 +220,32 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
     except OSError as error:
         return [f"{file_path}: {error}"]
     return errors
+
+
+def vernacular_taxonomy_coverage_schema_path() -> Path:
+    """Return the packaged v1 taxonomy-aware vernacular coverage schema path."""
+    return Path(
+        str(files("leafy_open_knowledge").joinpath("schemas/v1/vernacular-taxonomy-coverage-report.schema.json"))
+    )
+
+
+def load_vernacular_taxonomy_coverage_schema() -> dict[str, Any]:
+    """Load the packaged taxonomy-aware vernacular coverage report schema."""
+    with vernacular_taxonomy_coverage_schema_path().open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def validate_vernacular_taxonomy_coverage_report(record: Any) -> list[str]:
+    """Validate one machine-readable taxonomy-aware vernacular coverage report."""
+    return _format_errors(record, load_vernacular_taxonomy_coverage_schema())
+
+
+def validate_vernacular_taxonomy_coverage_report_file(path: str | Path) -> list[str]:
+    """Load and validate a taxonomy-aware vernacular coverage report JSON file."""
+    file_path = Path(path)
+    try:
+        with file_path.open("r", encoding="utf-8") as handle:
+            record = json.load(handle)
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"{file_path}: {error}"]
+    return validate_vernacular_taxonomy_coverage_report(record)

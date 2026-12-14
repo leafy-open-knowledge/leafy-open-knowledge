@@ -13,10 +13,15 @@ from leafy_open_knowledge.coverage import (
     write_vernacular_coverage_report,
 )
 from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
+from leafy_open_knowledge.taxonomy_coverage import (
+    build_vernacular_taxonomy_coverage_report,
+    write_vernacular_taxonomy_coverage_report,
+)
 from leafy_open_knowledge.validator import (
     validate_file,
     validate_taxon_corpus_file,
     validate_vernacular_coverage_report_file,
+    validate_vernacular_taxonomy_coverage_report_file,
     validate_vernacular_jsonl_file,
 )
 from leafy_open_knowledge.wfo import build_wfo_database, download_wfo_archive
@@ -53,11 +58,26 @@ def _build_parser() -> argparse.ArgumentParser:
     coverage.add_argument("path", help="path to the vernacular-name JSONL snapshot")
     coverage.add_argument("--output", help="optional JSON report output path")
 
+    taxonomy_coverage = subparsers.add_parser(
+        "coverage-taxonomy",
+        help="measure vernacular assertion coverage by WFO family, rank and language",
+    )
+    taxonomy_coverage.add_argument("--database", required=True, help="pinned WFO SQLite database")
+    taxonomy_coverage.add_argument("--vernacular", required=True, help="validated vernacular-name JSONL snapshot")
+    taxonomy_coverage.add_argument("--manifest", required=True, help="matching v2 state or completed harvest report JSON")
+    taxonomy_coverage.add_argument("--output", help="optional JSON report output path")
+
     coverage_validation = subparsers.add_parser(
         "validate-coverage",
         help="validate a machine-readable vernacular coverage report",
     )
     coverage_validation.add_argument("path", help="path to a vernacular coverage report JSON file")
+
+    taxonomy_coverage_validation = subparsers.add_parser(
+        "validate-taxonomy-coverage",
+        help="validate a machine-readable taxonomy-aware vernacular coverage report",
+    )
+    taxonomy_coverage_validation.add_argument("path", help="path to a taxonomy-aware coverage report JSON file")
 
     wikidata = subparsers.add_parser("wikidata", help="import multilingual Wikidata botanical names")
     wikidata_actions = wikidata.add_subparsers(dest="wikidata_command", required=True)
@@ -153,11 +173,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"VALID: {args.path}")
         return 0
 
+    if args.command == "validate-taxonomy-coverage":
+        errors = validate_vernacular_taxonomy_coverage_report_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
     if args.command == "coverage-vernacular":
         try:
             report = build_vernacular_coverage_report(args.path)
             if args.output:
                 output_path = write_vernacular_coverage_report(report, args.output)
+                print(f"WRITTEN: {output_path}")
+        except (OSError, ValueError) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        _print_json(report)
+        return 0
+
+    if args.command == "coverage-taxonomy":
+        try:
+            report = build_vernacular_taxonomy_coverage_report(
+                args.vernacular,
+                args.database,
+                manifest_path=args.manifest,
+            )
+            if args.output:
+                output_path = write_vernacular_taxonomy_coverage_report(report, args.output)
                 print(f"WRITTEN: {output_path}")
         except (OSError, ValueError) as error:
             print(f"ERROR: {error}", file=sys.stderr)

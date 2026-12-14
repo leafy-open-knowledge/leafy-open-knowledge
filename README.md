@@ -15,13 +15,14 @@ Leafy Open Knowledge provides:
 - A source-pinned Catalogue of Life reference snapshot.
 - A reproducible, queryable World Flora Online plant taxonomy import.
 - A language-aware schema for sourced vernacular-name assertions.
+- Reproducible coverage reports by language, script, taxonomic family and rank, tied to exact harvest manifests.
 - Explicit provenance, source releases, identifiers and licence metadata.
 - A separation between observations, interpretations, hypotheses and taxonomic concepts.
 - Explicit uncertainty and a valid way to abstain when evidence is insufficient.
 
 ## Project status
 
-**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The repository now includes a pinned 500-ID Wikidata vernacular pilot (715 assertions) and a reproducible language/evidence coverage report. Broad harvesting, expert review and global language coverage remain incomplete. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The repository includes a pinned 500-ID Wikidata vernacular pilot (715 assertions), reproducible language/evidence coverage, and a taxonomy-aware atlas CLI for measuring family, rank and language gaps against exact harvest scopes. Broad harvesting, expert review and global language coverage remain incomplete. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
 
 ## Quick start
 
@@ -58,7 +59,7 @@ The project defines a provenance-aware schema for common, folk, regional, Indige
 
 A live WDQS v2 throughput pilot queried 500 accepted WFO name identifiers and retrieved 715 assertions across 98 taxa, 87 distinct BCP 47 tags (79 primary language subtags), and 650 assertions with at least one source reference; the JSONL passed validation. The pinned sample is available at [the pilot JSONL](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl), with its [machine-readable coverage report](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json). Reproduce the report with `leafy-ok coverage-vernacular`. This deterministic pilot is not a full harvest or a globally representative sample. Independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. Machine translations are never treated as attested plant names.
 
-See [the multilingual names policy](docs/multilingual-names.md).
+See [the multilingual names policy](docs/multilingual-names.md), including the taxonomy-aware coverage atlas and its reproducible CLI workflow.
 
 ## Repository layout
 

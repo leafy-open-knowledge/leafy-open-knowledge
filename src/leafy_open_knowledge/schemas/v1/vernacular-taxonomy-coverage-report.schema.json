@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/leafy-open-knowledge/leafy-open-knowledge/blob/main/schemas/v1/vernacular-taxonomy-coverage-report.schema.json",
+  "title": "Leafy Open Knowledge taxonomy-aware vernacular coverage report",
+  "description": "Coverage of Wikidata vernacular-name assertions against an explicitly defined WFO name-usage query scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_schema_version",
+    "dataset",
+    "source",
+    "taxonomic_backbone",
+    "harvest",
+    "scope",
+    "metrics",
+    "relation_status_scope_counts",
+    "relation_status_assertion_counts",
+    "family_counts",
+    "rank_counts",
+    "language_family_counts",
+    "limitations"
+  ],
+  "properties": {
+    "report_schema_version": { "const": "1.0.0" },
+    "dataset": { "type": "string", "minLength": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "dataset", "license", "license_url"],
+      "properties": {
+        "provider": { "const": "Wikidata" },
+        "dataset": { "type": "string", "minLength": 1 },
+        "license": { "type": "string", "minLength": 1 },
+        "license_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "taxonomic_backbone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "dataset_release"],
+      "properties": {
+        "provider": { "const": "World Flora Online" },
+        "dataset_release": { "type": "string", "minLength": 1 }
+      }
+    },
+    "harvest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest_type", "batch_size", "batches_completed", "harvest_started_at", "first_batch_retrieved_at", "last_batch_retrieved_at"],
+      "properties": {
+        "manifest_type": { "enum": ["resumable_state_v2", "completed_harvest_report"] },
+        "batch_size": { "type": ["integer", "null"], "minimum": 1 },
+        "batches_completed": { "type": "integer", "minimum": 1 },
+        "harvest_started_at": { "type": "string", "format": "date-time" },
+        "first_batch_retrieved_at": { "type": "string", "format": "date-time" },
+        "last_batch_retrieved_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selection_method", "queried_wfo_name_usages", "first_wfo_id", "last_wfo_id"],
+      "properties": {
+        "selection_method": { "const": "lexicographic_prefix_of_importer_wfo_ids" },
+        "queried_wfo_name_usages": { "type": "integer", "minimum": 1 },
+        "first_wfo_id": { "type": "string", "minLength": 1 },
+        "last_wfo_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertion_count",
+        "wfo_name_usage_scope_count",
+        "unique_wfo_name_usages_with_assertions",
+        "assertion_coverage_pct_of_scope",
+        "family_mapped_scope_count",
+        "family_unmapped_scope_count",
+        "unique_asserted_name_usages_with_family",
+        "assertion_coverage_pct_of_family_mapped_scope",
+        "asserted_name_usages_without_family",
+        "family_count_in_scope",
+        "family_count_with_assertions",
+        "rank_count_in_scope",
+        "language_family_pair_count"
+      ],
+      "properties": {
+        "assertion_count": { "type": "integer", "minimum": 0 },
+        "wfo_name_usage_scope_count": { "type": "integer", "minimum": 1 },
+        "unique_wfo_name_usages_with_assertions": { "type": "integer", "minimum": 0 },
+        "assertion_coverage_pct_of_scope": { "type": "number", "minimum": 0, "maximum": 100 },
+        "family_mapped_scope_count": { "type": "integer", "minimum": 0 },
+        "family_unmapped_scope_count": { "type": "integer", "minimum": 0 },
+        "unique_asserted_name_usages_with_family": { "type": "integer", "minimum": 0 },
+        "assertion_coverage_pct_of_family_mapped_scope": { "type": "number", "minimum": 0, "maximum": 100 },
+        "asserted_name_usages_without_family": { "type": "integer", "minimum": 0 },
+        "family_count_in_scope": { "type": "integer", "minimum": 0 },
+        "family_count_with_assertions": { "type": "integer", "minimum": 0 },
+        "rank_count_in_scope": { "type": "integer", "minimum": 0 },
+        "language_family_pair_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "relation_status_scope_counts": {
+      "type": "object",
+      "propertyNames": { "enum": ["accepted", "synonym", "unlinked"] },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "relation_status_assertion_counts": {
+      "type": "object",
+      "propertyNames": { "enum": ["accepted", "synonym", "unlinked"] },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "family_counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "family_taxon_id",
+          "family_name",
+          "queried_wfo_name_usage_count",
+          "asserted_wfo_name_usage_count",
+          "assertion_count",
+          "coverage_pct"
+        ],
+        "properties": {
+          "family_taxon_id": { "type": "string", "minLength": 1 },
+          "family_name": { "type": "string", "minLength": 1 },
+          "queried_wfo_name_usage_count": { "type": "integer", "minimum": 1 },
+          "asserted_wfo_name_usage_count": { "type": "integer", "minimum": 0 },
+          "assertion_count": { "type": "integer", "minimum": 0 },
+          "coverage_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "rank_counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "queried_wfo_name_usage_count",
+          "asserted_wfo_name_usage_count",
+          "assertion_count",
+          "coverage_pct"
+        ],
+        "properties": {
+          "rank": { "type": "string", "minLength": 1 },
+          "queried_wfo_name_usage_count": { "type": "integer", "minimum": 1 },
+          "asserted_wfo_name_usage_count": { "type": "integer", "minimum": 0 },
+          "assertion_count": { "type": "integer", "minimum": 0 },
+          "coverage_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+    "language_family_counts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language_tag",
+          "family_taxon_id",
+          "family_name",
+          "asserted_wfo_name_usage_count",
+          "assertion_count"
+        ],
+        "properties": {
+          "language_tag": { "type": "string", "minLength": 1 },
+          "family_taxon_id": { "type": "string", "minLength": 1 },
+          "family_name": { "type": "string", "minLength": 1 },
+          "asserted_wfo_name_usage_count": { "type": "integer", "minimum": 1 },
+          "assertion_count": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

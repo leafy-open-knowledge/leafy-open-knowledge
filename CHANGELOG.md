@@ -2,6 +2,14 @@
 
 Notable project changes are recorded here.
 
+## 0.7.0 — 2026-12-14
+
+- Added a reproducible taxonomy-aware vernacular coverage atlas grouped by WFO family, taxonomic rank and language.
+- Separate unique WFO name usages from assertion rows so repeated claims cannot inflate coverage percentages.
+- Derive the exact queried prefix from a matching v2 harvest state or completed import report; verify output identity, release, batch progress, durable byte count and assertion count before analysis.
+- Added a dedicated JSON Schema, CLI validation command and regression tests for WFO hierarchy cycles, synonym mapping, unlinked usages and stale manifests.
+- Compiled the vernacular JSONL schema validator once per file instead of reloading and recompiling it for every assertion, preserving streaming validation while reducing large-harvest overhead.
+
 ## 0.6.3 — 2026-12-13
 
 - Record a distinct UTC retrieval timestamp for every WDQS batch, including resumed imports.

@@ -5,8 +5,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
+import leafy_open_knowledge.validator as validator_module
 from leafy_open_knowledge.validator import (
     load_schema,
     load_taxon_corpus_schema,
@@ -15,6 +17,7 @@ from leafy_open_knowledge.validator import (
     validate_record,
     validate_taxon_corpus,
     validate_taxon_corpus_file,
+    validate_vernacular_jsonl_file,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,6 +112,21 @@ class ValidatorTests(unittest.TestCase):
             broken = Path(directory) / "broken.json"
             broken.write_text("{not-json", encoding="utf-8")
             self.assertTrue(validate_file(broken))
+
+    def test_jsonl_validator_compiles_vernacular_schema_once_per_file(self) -> None:
+        pilot = ROOT / "data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl"
+        rows = pilot.read_text(encoding="utf-8").splitlines()[:2]
+        self.assertEqual(len(rows), 2)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "two-assertions.jsonl"
+            path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+            with patch.object(
+                validator_module,
+                "load_vernacular_name_schema",
+                wraps=validator_module.load_vernacular_name_schema,
+            ) as load_schema_mock:
+                self.assertEqual(validate_vernacular_jsonl_file(path), [])
+                load_schema_mock.assert_called_once()
 
     def test_pinned_taxon_corpus_is_valid(self) -> None:
         self.assertEqual(validate_taxon_corpus_file(TAXON_CORPUS), [])

@@ -83,6 +83,24 @@ leafy-ok validate-coverage coverage-report.json
 
 The report streams the JSONL input and exposes BCP 47 tag counts, primary language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
 
+### Taxonomy-aware coverage atlas
+
+The language-only report cannot show whether source assertions cover plant families and taxonomic ranks evenly. `coverage-taxonomy` joins a validated Wikidata JSONL harvest to the pinned WFO hierarchy and reports the number of queried WFO name usages and asserted name usages by family and rank, plus a sparse language-by-family matrix. It counts unique WFO name usages separately from assertion rows so multiple vernacular claims for one usage cannot inflate the coverage percentage. The output also preserves the harvest manifest type, batch size when known, completed-batch count and original UTC start/first/last retrieval timestamps.
+
+For a resumable v2 harvest, pass the matching `.partial` JSONL and `.state.json` files. The command verifies the output name, release, completed batch count, byte checkpoint and assertion count before using the exact lexicographic prefix queried by the importer:
+
+```powershell
+leafy-ok coverage-taxonomy `
+  --database E:\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3 `
+  --vernacular E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.partial `
+  --manifest E:\Leafy-Open-Knowledge-Data\exports\wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.state.json `
+  --output E:\Leafy-Open-Knowledge-Data\exports\taxonomy-coverage.json
+
+leafy-ok validate-taxonomy-coverage E:\Leafy-Open-Knowledge-Data\exports\taxonomy-coverage.json
+```
+
+After a full harvest is finalized, the matching `.report.json` completion report can be supplied as `--manifest` with the final JSONL file. Partial or truncated exports cannot be presented as complete coverage: the manifest must prove the exact scope. The deterministic WFO-ID prefix remains a non-random scope and must not be described as a representative global sample. Family assignment follows only the pinned WFO parent hierarchy; unlinked usages and usages without a family ancestor remain unclassified.
+
 The importer defaults to the new WDQS v2 endpoint (`https://query-next.wikidata.org/sparql`) and uses POST for bounded SPARQL queries. It sends a descriptive User-Agent, processes batches sequentially and retries transient errors using `Retry-After` when supplied. The previous v1 endpoint remains available during the transition; set `LEAFY_WDQS_ENDPOINT=v1` only if a temporary compatibility fallback is needed. The default v2 endpoint can be changed only through the allowlisted `v1`/`v2` selector.
 
 Respect the service's current access policy and rate limits. The legacy v1 manual documents a 60-second query deadline, a 60-second per-client processing budget per minute and throttling after excessive failures; v2 publishes a different rate policy and may evolve. Do not copy v1 limits onto v2 or parallelize bulk harvesting to bypass limits. Read the [WDQS v2 API and endpoint guidance](https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API), the [WDQS user manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual) and [Wikidata data-access guidance](https://www.wikidata.org/wiki/Wikidata:Data_access) before changing batch size or concurrency.
