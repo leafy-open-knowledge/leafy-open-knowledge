@@ -2,6 +2,13 @@
 
 Notable project changes are recorded here.
 
+## 0.9.0 — 2026-12-14
+
+- Added a schema-validated, atomic SQLite index builder for JSONL and gzip JSONL vernacular assertions; source evidence, language tags, WFO synonym mappings and pending-review status remain intact.
+- Added common-name prefix search and exact BCP 47 language filtering to the local plant explorer, with visible Wikidata provenance and pending-review notices.
+- Added a read-only vernacular database interface, index statistics and loopback-only explorer integration.
+- Updated the WDQS User-Agent to use the package's actual version.
+
 ## 0.8.0 — 2026-12-14
 
 - Added a dependency-free local browser explorer for the pinned WFO SQLite database, with scientific-name prefix search, accepted/synonym/unlinked distinctions, taxonomic paths and source-listed synonyms.

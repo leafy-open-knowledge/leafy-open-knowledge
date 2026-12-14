@@ -6,11 +6,13 @@ import ipaddress
 import json
 import mimetypes
 import re
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
+from leafy_open_knowledge.vernacular_index import VernacularDatabase
 
 _WEB_ROOT = Path(__file__).with_name("web")
 _STATIC_FILES = {
@@ -25,12 +27,20 @@ def _json_bytes(payload: object) -> bytes:
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
-def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
-    """Create an HTTP handler bound to one read-only taxonomy database."""
+def make_handler(
+    database_path: str | Path,
+    vernacular_database_path: str | Path | None = None,
+) -> type[BaseHTTPRequestHandler]:
+    """Create an HTTP handler bound to read-only taxonomy and optional vernacular indexes."""
 
     resolved_database = Path(database_path).expanduser().resolve()
     if not resolved_database.is_file():
         raise FileNotFoundError(resolved_database)
+    resolved_vernacular_database: Path | None = None
+    if vernacular_database_path is not None:
+        resolved_vernacular_database = Path(vernacular_database_path).expanduser().resolve()
+        if not resolved_vernacular_database.is_file():
+            raise FileNotFoundError(resolved_vernacular_database)
 
     class ExplorerHandler(BaseHTTPRequestHandler):
         server_version = "LeafyOpenKnowledge"
@@ -68,6 +78,12 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
             if parsed.path == "/api/taxon":
                 self._taxon(parse_qs(parsed.query, keep_blank_values=True))
                 return
+            if parsed.path == "/api/languages":
+                self._languages()
+                return
+            if parsed.path == "/api/vernacular-search":
+                self._vernacular_search(parse_qs(parsed.query, keep_blank_values=True))
+                return
             self._send_json(404, {"error": "Not found"})
 
         def _serve_static(self, route: str) -> None:
@@ -84,6 +100,15 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
                 with TaxonomyDatabase(resolved_database) as database:
                     metadata = database.metadata()
                     counts = database.counts()
+                vernacular = {"status": "not_configured"}
+                if resolved_vernacular_database is not None:
+                    with VernacularDatabase(resolved_vernacular_database) as names:
+                        vernacular = {
+                            "status": "ready",
+                            "counts": names.counts(),
+                            "evidence_class": "community_contributed",
+                            "review_status": "pending",
+                        }
                 self._send_json(200, {
                     "status": "ok",
                     "provider": metadata.get("provider", "World Flora Online"),
@@ -95,9 +120,10 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
                     "source_url": metadata.get("source_url"),
                     "doi": metadata.get("zenodo_record_doi", metadata.get("doi")),
                     "counts": counts,
+                    "vernacular": vernacular,
                 })
-            except (OSError, ValueError):
-                self._send_json(503, {"error": "The taxonomy database could not be read"})
+            except (OSError, ValueError, sqlite3.Error):
+                self._send_json(503, {"error": "A configured botanical database could not be read"})
 
         def _search(self, params: dict[str, list[str]]) -> None:
             query = params.get("q", [""])[0].strip()
@@ -123,7 +149,7 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
                 with TaxonomyDatabase(resolved_database) as database:
                     results = database.search_names(query, limit=limit)
                 self._send_json(200, {"query": query, "count": len(results), "results": results})
-            except (OSError, ValueError):
+            except (OSError, ValueError, sqlite3.Error):
                 self._send_json(400, {"error": "The scientific-name search could not be completed."})
 
         def _taxon(self, params: dict[str, list[str]]) -> None:
@@ -143,8 +169,52 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
                         "synonyms": database.get_synonyms(taxon_id, limit=100),
                     }
                 self._send_json(200, payload)
-            except (OSError, ValueError):
+            except (OSError, ValueError, sqlite3.Error):
                 self._send_json(400, {"error": "The taxon record could not be read."})
+
+        def _languages(self) -> None:
+            if resolved_vernacular_database is None:
+                self._send_json(503, {"error": "Vernacular search is not configured. Build an index and pass --vernacular-database."})
+                return
+            try:
+                with VernacularDatabase(resolved_vernacular_database) as database:
+                    languages = database.languages()
+                self._send_json(200, {"languages": languages})
+            except (OSError, ValueError, sqlite3.Error):
+                self._send_json(503, {"error": "The vernacular index could not be read."})
+
+        def _vernacular_search(self, params: dict[str, list[str]]) -> None:
+            if resolved_vernacular_database is None:
+                self._send_json(503, {"error": "Vernacular search is not configured. Build an index and pass --vernacular-database."})
+                return
+            query = params.get("q", [""])[0].strip()
+            language_tag = params.get("lang", [""])[0].strip() or None
+            raw_limit = params.get("limit", ["30"])[0]
+            if language_tag is not None and not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", language_tag):
+                self._send_json(400, {"error": "Language filter must be a valid BCP 47 language tag."})
+                return
+            try:
+                limit = int(raw_limit)
+            except ValueError:
+                self._send_json(400, {"error": "Limit must be an integer."})
+                return
+            if not 1 <= limit <= 50:
+                self._send_json(400, {"error": "Limit must be between 1 and 50."})
+                return
+            try:
+                with VernacularDatabase(resolved_vernacular_database) as database:
+                    results = database.search_names(query, language_tag=language_tag, limit=limit)
+                self._send_json(200, {
+                    "query": query,
+                    "language_tag": language_tag,
+                    "count": len(results),
+                    "results": results,
+                    "evidence_notice": "Wikidata community-contributed claims; all records remain pending independent review.",
+                })
+            except ValueError as error:
+                self._send_json(400, {"error": str(error)})
+            except (OSError, sqlite3.Error):
+                self._send_json(503, {"error": "The vernacular search index could not be queried."})
 
         def log_message(self, format: str, *args: object) -> None:
             return
@@ -152,7 +222,12 @@ def make_handler(database_path: str | Path) -> type[BaseHTTPRequestHandler]:
     return ExplorerHandler
 
 
-def serve(database_path: str | Path, host: str = "127.0.0.1", port: int = 8765) -> None:
+def serve(
+    database_path: str | Path,
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    vernacular_database_path: str | Path | None = None,
+) -> None:
     """Serve the explorer locally; remote network binding is intentionally disabled."""
     try:
         address = ipaddress.ip_address(host)
@@ -160,11 +235,14 @@ def serve(database_path: str | Path, host: str = "127.0.0.1", port: int = 8765) 
         if host.lower() != "localhost":
             raise ValueError("The explorer only binds to localhost or a loopback IP address.") from error
     else:
-        if not address.is_loopback:
-            raise ValueError("The explorer only binds to localhost or a loopback IP address.")
+        if not address.is_loopback or address.version != 4:
+            raise ValueError("The explorer only binds to localhost or an IPv4 loopback address.")
 
     bind_host = "127.0.0.1" if host.lower() == "localhost" else host
-    server = ThreadingHTTPServer((bind_host, port), make_handler(database_path))
+    server = ThreadingHTTPServer(
+        (bind_host, port),
+        make_handler(database_path, vernacular_database_path=vernacular_database_path),
+    )
     print(f"Leafy Open Knowledge explorer: http://{bind_host}:{server.server_address[1]}/")
     print("Read-only local mode. Press Ctrl+C to stop.")
     try:

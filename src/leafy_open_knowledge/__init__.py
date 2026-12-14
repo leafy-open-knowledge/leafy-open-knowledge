@@ -1,3 +1,3 @@
 """Tools for provenance-aware botanical observation and taxonomic data."""
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"

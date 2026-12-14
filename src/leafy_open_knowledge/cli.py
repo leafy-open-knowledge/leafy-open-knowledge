@@ -18,6 +18,7 @@ from leafy_open_knowledge.taxonomy_coverage import (
     build_vernacular_taxonomy_coverage_report,
     write_vernacular_taxonomy_coverage_report,
 )
+from leafy_open_knowledge.vernacular_index import build_vernacular_index, VernacularDatabase
 from leafy_open_knowledge.validator import (
     validate_file,
     validate_taxon_corpus_file,
@@ -51,6 +52,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="validate a JSONL file of source-attributed vernacular-name assertions",
     )
     vernacular.add_argument("path", help="path to the vernacular-name JSONL file")
+
+    vernacular_index = subparsers.add_parser(
+        "vernacular-index",
+        help="build and inspect a local searchable index of sourced vernacular names",
+    )
+    vernacular_index_actions = vernacular_index.add_subparsers(dest="vernacular_index_command", required=True)
+    vernacular_index_build = vernacular_index_actions.add_parser("build", help="validate and build a SQLite search index")
+    vernacular_index_build.add_argument("--input", required=True, help="validated JSONL or gzip JSONL source")
+    vernacular_index_build.add_argument("--output", required=True, help="new SQLite index path; existing files are never overwritten")
+    vernacular_index_build.add_argument("--batch-size", type=int, default=2000)
+    vernacular_index_stats = vernacular_index_actions.add_parser("stats", help="show index counts and source metadata")
+    vernacular_index_stats.add_argument("--database", required=True, help="SQLite vernacular search index")
 
     coverage = subparsers.add_parser(
         "coverage-vernacular",
@@ -133,6 +146,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     explore = wfo_actions.add_parser("explore", help="open a local read-only botanical web explorer")
     explore.add_argument("--database", required=True, help="path to the built WFO SQLite database")
+    explore.add_argument("--vernacular-database", help="optional SQLite index built with 'vernacular-index build'")
     explore.add_argument("--host", default="127.0.0.1", help="loopback address only (default: 127.0.0.1)")
     explore.add_argument("--port", type=int, default=8765, help="local web port (default: 8765)")
 
@@ -169,6 +183,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(f"VALID: {args.path}")
         return 0
+
+    if args.command == "vernacular-index":
+        if args.vernacular_index_command == "build":
+            try:
+                _print_json(build_vernacular_index(args.input, args.output, batch_size=args.batch_size))
+            except (OSError, ValueError, RuntimeError) as error:
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 1
+            return 0
+        if args.vernacular_index_command == "stats":
+            try:
+                with VernacularDatabase(args.database) as database:
+                    _print_json({"counts": database.counts(), "metadata": database.metadata()})
+            except (OSError, ValueError) as error:
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 1
+            return 0
 
     if args.command == "validate-coverage":
         errors = validate_vernacular_coverage_report_file(args.path)
@@ -244,7 +275,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.wfo_command == "explore":
         try:
-            serve_explorer(args.database, host=args.host, port=args.port)
+            serve_explorer(
+                args.database,
+                host=args.host,
+                port=args.port,
+                vernacular_database_path=args.vernacular_database,
+            )
         except (OSError, ValueError) as error:
             print(f"ERROR: {error}", file=sys.stderr)
             return 1

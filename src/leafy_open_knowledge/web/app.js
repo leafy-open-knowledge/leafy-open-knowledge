@@ -1,6 +1,7 @@
 const byId = (id) => document.getElementById(id);
 const numberFormat = new Intl.NumberFormat(undefined);
-let selectedTaxonId = null;
+let detailRequest = 0;
+let vernacularEnabled = false;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -34,11 +35,41 @@ async function loadHealth() {
     byId("stat-synonyms").textContent = numberFormat.format(data.counts.synonyms);
     byId("stat-release").textContent = "WFO release " + data.release;
     byId("stat-license").textContent = data.license || "Licence not specified";
+
+    vernacularEnabled = data.vernacular && data.vernacular.status === "ready";
+    const option = byId("vernacular-option");
+    option.disabled = !vernacularEnabled;
+    if (vernacularEnabled) {
+      byId("stat-vernacular").textContent =
+        numberFormat.format(data.vernacular.counts.assertions) + " community claims · pending review";
+      await loadLanguages();
+    } else {
+      byId("stat-vernacular").textContent = "Common-name index not configured";
+      option.textContent = "Common name (index required)";
+    }
   } catch (error) {
     byId("source-label").textContent = "Database unavailable";
     document.querySelector(".pulse").classList.remove("online");
     byId("result-count").textContent = "Connection error";
-    showError(byId("results"), error.message + " Check the local database path and restart the explorer.");
+    showError(byId("results"), error.message + " Check the local database paths and restart the explorer.");
+  }
+}
+
+async function loadLanguages() {
+  try {
+    const data = await getJson("/api/languages");
+    const select = byId("language-filter");
+    select.replaceChildren(element("option", "", "All languages"));
+    select.options[0].value = "";
+    for (const language of data.languages) {
+      const option = document.createElement("option");
+      option.value = language.language_tag;
+      option.textContent = language.language_tag + " · " + numberFormat.format(language.assertion_count);
+      select.append(option);
+    }
+    select.disabled = false;
+  } catch (error) {
+    byId("search-hint").textContent = "Common-name index is available, but its language list could not be loaded: " + error.message;
   }
 }
 
@@ -65,7 +96,6 @@ function renderResults(data) {
     const [label, statusClass] = statusLabel(result.relation_status);
     const button = element("button", "result-card");
     button.type = "button";
-    button.disabled = !result.taxon_id;
     button.setAttribute("aria-pressed", "false");
     const symbol = element("span", "result-symbol", "✳");
     symbol.setAttribute("aria-hidden", "true");
@@ -74,16 +104,49 @@ function renderResults(data) {
     const meta = [result.rank || "rank not supplied", result.authorship || ""].filter(Boolean).join(" · ");
     copy.append(element("span", "result-meta", meta));
     button.append(symbol, copy, element("span", statusClass, label));
-    if (result.taxon_id) {
-      button.addEventListener("click", () => {
-        for (const item of container.querySelectorAll(".result-card")) item.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-pressed", "true");
-        loadTaxon(result.taxon_id);
-      });
-    }
+    button.addEventListener("click", () => {
+      for (const item of container.querySelectorAll(".result-card")) item.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      loadTaxon(result.taxon_id);
+    });
     container.append(button);
   }
   announce(data.count + " scientific-name matches.");
+}
+
+function renderVernacularResults(data) {
+  const container = byId("results");
+  container.replaceChildren();
+  byId("result-count").textContent = numberFormat.format(data.count) + (data.count === 1 ? " claim" : " claims");
+  if (!data.results.length) {
+    const empty = element("div", "empty-state");
+    empty.append(element("span", "empty-icon", "⌕"));
+    empty.append(element("h3", "", "No matching common names"));
+    empty.append(element("p", "", "Try another spelling or remove the language filter."));
+    container.append(empty);
+    announce("No matching common-name claims.");
+    return;
+  }
+  for (const result of data.results) {
+    const button = element("button", "result-card");
+    button.type = "button";
+    button.setAttribute("aria-pressed", "false");
+    const symbol = element("span", "result-symbol", "✳");
+    symbol.setAttribute("aria-hidden", "true");
+    const copy = element("span", "result-copy");
+    copy.append(element("span", "result-name", result.name_verbatim));
+    const language = result.language_tag || "language not supplied";
+    const scientific = result.scientific_name_at_source || "scientific name unavailable";
+    copy.append(element("span", "result-meta", language + " · " + scientific + " · " + result.relation_status));
+    button.append(symbol, copy, element("span", "status pending", "Community claim · pending"));
+    button.addEventListener("click", () => {
+      for (const item of container.querySelectorAll(".result-card")) item.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      loadVernacularRecord(result);
+    });
+    container.append(button);
+  }
+  announce(data.count + " community-contributed name claims. All are pending review.");
 }
 
 async function searchNames(query) {
@@ -103,7 +166,68 @@ async function searchNames(query) {
   }
 }
 
-function renderTaxon(data) {
+async function searchVernacularNames(query) {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) {
+    byId("result-count").textContent = "Enter at least 2 characters";
+    return;
+  }
+  byId("result-count").textContent = "Searching common names…";
+  byId("results").replaceChildren(element("div", "loading", "Searching community-contributed plant names…"));
+  const language = byId("language-filter").value;
+  const params = new URLSearchParams({ q: trimmed, limit: "50" });
+  if (language) params.set("lang", language);
+  try {
+    const data = await getJson("/api/vernacular-search?" + params.toString());
+    renderVernacularResults(data);
+  } catch (error) {
+    byId("result-count").textContent = "Search unavailable";
+    showError(byId("results"), error.message);
+  }
+}
+
+function addSourceLink(container, rawUrl, label) {
+  if (!rawUrl) return;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || !["www.wikidata.org", "list.worldfloraonline.org", "creativecommons.org", "www.creativecommons.org"].includes(url.hostname)) return;
+    const link = element("a", "", label);
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    container.append(link);
+  } catch (_) {
+    return;
+  }
+}
+
+function renderVernacularEvidence(assertion, container) {
+  const section = element("div", "detail-section evidence-panel");
+  section.append(element("h3", "", "Community-contributed name · pending review"));
+  section.append(element("p", "evidence-name", assertion.name_verbatim));
+  const language = assertion.language_tag || "Language tag not supplied";
+  section.append(element("p", "detail-authorship", language + " · " + assertion.usage_type));
+  const badges = element("div", "detail-tags");
+  badges.append(element("span", "pending-tag", "Not independently verified"));
+  badges.append(element("span", "", "WFO relation: " + assertion.relation_status));
+  section.append(badges);
+  if (assertion.scientific_name_at_source) {
+    section.append(element("p", "detail-authorship", "WFO source name: " + assertion.scientific_name_at_source));
+  }
+  section.append(element("p", "detail-authorship", "WFO name-usage ID: " + assertion.taxon_id));
+  if (assertion.accepted_taxon_id) {
+    section.append(element("p", "detail-authorship", "Accepted WFO target: " + assertion.accepted_taxon_id));
+  }
+  section.append(element("p", "evidence-citation", assertion.source_citation || "Source citation not supplied."));
+  section.append(element("p", "detail-authorship",
+    "Source: " + assertion.source_provider + " · " + assertion.license +
+    " · " + assertion.source_reference_count + " reference node(s)."));
+  addSourceLink(section, assertion.source_url, "Open source statement ↗");
+  addSourceLink(section, assertion.license_url, "Open licence terms ↗");
+  container.append(section);
+}
+
+function renderTaxon(data, assertion = null) {
   const container = byId("details");
   container.replaceChildren();
   const record = element("div", "detail-record");
@@ -113,7 +237,7 @@ function renderTaxon(data) {
   if (taxon.authorship) record.append(element("p", "detail-authorship", taxon.authorship));
   const tags = element("div", "detail-tags");
   tags.append(element("span", "", taxon.rank || "Rank not supplied"));
-  tags.append(element("span", "", taxon.relation_status || "Accepted in WFO"));
+  tags.append(element("span", "", "Accepted in WFO 2026-06"));
   record.append(tags);
 
   const idSection = element("div", "detail-section");
@@ -135,7 +259,7 @@ function renderTaxon(data) {
 
   const synonyms = data.synonyms || [];
   const synonymSection = element("div", "detail-section");
-  synonymSection.append(element("h3", "", "Source-listed synonyms · " + numberFormat.format(synonyms.length)));
+  synonymSection.append(element("h3", "", "Source-listed synonyms" + (synonyms.length === 100 ? " · first 100" : " · " + synonyms.length)));
   if (synonyms.length) {
     const list = element("div", "synonym-list");
     for (const synonym of synonyms) list.append(element("div", "synonym-item", synonym.scientific_name));
@@ -148,32 +272,80 @@ function renderTaxon(data) {
   const source = element("div", "source-box");
   source.append(element("strong", "", "Source: World Flora Online Plant List 2026-06. "));
   source.append(document.createTextNode("The accepted/synonym relationship is specific to this source release. "));
-  const link = element("a", "", "Open WFO record ↗");
-  link.href = "https://list.worldfloraonline.org/" + encodeURIComponent(taxon.taxon_id) + "-2026-06";
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  source.append(link);
+  addSourceLink(source, taxon.taxon_link, "Open WFO record ↗");
   record.append(source);
+  if (assertion) renderVernacularEvidence(assertion, record);
   container.append(record);
-  announce("Taxonomic details loaded for " + taxon.scientific_name + ".");
 }
 
-async function loadTaxon(taxonId) {
-  selectedTaxonId = taxonId;
+function renderUnlinkedVernacular(assertion, targetUnavailable = false) {
+  const container = byId("details");
+  container.replaceChildren();
+  const record = element("div", "detail-record");
+  record.append(element("p", "eyebrow", "Wikidata · source assertion"));
+  record.append(element("h2", "", assertion.name_verbatim));
+  record.append(element("p", "detail-authorship", targetUnavailable
+    ? "An accepted WFO target is recorded, but its taxon details could not be loaded."
+    : "No accepted WFO target is recorded in this release."));
+  renderVernacularEvidence(assertion, record);
+  container.append(record);
+}
+
+async function loadTaxon(taxonId, assertion = null) {
+  const requestId = ++detailRequest;
   const container = byId("details");
   container.replaceChildren(element("div", "loading", "Loading taxonomic record…"));
   try {
     const data = await getJson("/api/taxon?id=" + encodeURIComponent(taxonId));
-    if (selectedTaxonId !== taxonId) return;
-    renderTaxon(data);
+    if (requestId !== detailRequest) return;
+    renderTaxon(data, assertion);
+    announce("Taxonomic details loaded for " + data.taxon.scientific_name + ".");
   } catch (error) {
-    showError(container, error.message);
+    if (requestId !== detailRequest) return;
+    if (assertion) {
+      renderUnlinkedVernacular(assertion, true);
+      container.append(element("p", "detail-authorship", error.message));
+    } else {
+      showError(container, error.message);
+    }
+  }
+}
+
+function loadVernacularRecord(assertion) {
+  const target = assertion.accepted_taxon_id ||
+    (assertion.relation_status === "accepted" ? assertion.taxon_id : null);
+  if (target) {
+    loadTaxon(target, assertion);
+  } else {
+    renderUnlinkedVernacular(assertion);
   }
 }
 
 byId("search-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  searchNames(byId("search-input").value);
+  if (byId("search-mode").value === "vernacular") {
+    searchVernacularNames(byId("search-input").value);
+  } else {
+    searchNames(byId("search-input").value);
+  }
+});
+
+byId("search-mode").addEventListener("change", () => {
+  const vernacular = byId("search-mode").value === "vernacular";
+  byId("language-filter").hidden = !vernacular;
+  byId("language-label").hidden = !vernacular;
+  byId("language-filter").disabled = !vernacular || !vernacularEnabled;
+  byId("search-input").placeholder = vernacular ? "Try дуб, Eiche, 纤细…" : "Try Quercus, Rosa, Acer…";
+  byId("search-hint").textContent = vernacular
+    ? "Wikidata community claims · pending independent review · BCP 47 language tags"
+    : "Scientific-name prefix search · Accepted names, synonyms and unresolved names";
+  byId("result-count").textContent = "Ready when you are";
+});
+
+byId("language-filter").addEventListener("change", () => {
+  if (byId("search-mode").value === "vernacular" && byId("search-input").value.trim().length >= 2) {
+    searchVernacularNames(byId("search-input").value);
+  }
 });
 
 byId("results").addEventListener("click", (event) => {

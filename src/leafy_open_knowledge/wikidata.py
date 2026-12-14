@@ -20,6 +20,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from leafy_open_knowledge import __version__
+
 WDQS_ENDPOINTS = {
     "v2": "https://query-next.wikidata.org/sparql",
     "v1": "https://query.wikidata.org/sparql",
@@ -27,7 +29,7 @@ WDQS_ENDPOINTS = {
 WDQS_ENDPOINT_ENV = "LEAFY_WDQS_ENDPOINT"
 WDQS_MIN_REQUEST_INTERVAL_SECONDS = 0.5
 WDQS_USER_AGENT = (
-    "Leafy-Open-Knowledge/0.6.3 "
+    f"Leafy-Open-Knowledge/{__version__} "
     "(https://github.com/leafy-open-knowledge/leafy-open-knowledge)"
 )
 

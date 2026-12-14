@@ -16,7 +16,7 @@ Leafy Open Knowledge provides:
 - A reproducible, queryable World Flora Online plant taxonomy import.
 - A language-aware schema for sourced vernacular-name assertions.
 - Reproducible coverage reports by language, script, taxonomic family and rank, tied to exact harvest manifests.
-- A dependency-free local plant explorer for scientific-name search, taxonomic paths and source-listed synonyms.
+- A dependency-free local plant explorer for scientific-name and common-name search, BCP 47 language filters, taxonomic paths and source-level evidence.
 - Explicit provenance, source releases, identifiers and licence metadata.
 - A separation between observations, interpretations, hypotheses and taxonomic concepts.
 - Explicit uncertainty and a valid way to abstain when evidence is insufficient.
@@ -87,19 +87,21 @@ with TaxonomyDatabase(database_path) as plants:
         print(plants.get_taxonomy_path(taxon["taxon_id"]))
 ```
 
-The query interface opens SQLite in read-only mode. Search is a scientific-name prefix search; it does not yet resolve common names or fuzzy spellings.
+The explorer opens both databases in read-only mode. Scientific names use prefix search; common names use a separate SQLite index built from the published Wikidata P1843 corpus. Common-name assertions remain community-contributed and pending review; this is not a fuzzy spelling resolver.
 
 ### Browse plants without writing code
 
-Start a local browser-based explorer over the same database:
+Build the common-name index from the published compressed corpus, then start the explorer:
 
 ```powershell
-leafy-ok wfo explore --database "$HOME\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3"
+leafy-ok vernacular-index build --input data/releases/wikidata-p1843-wfo-2026-06-full-v1/wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.gz --output "$HOME\Leafy-Open-Knowledge-Data\build\wikidata-p1843-wfo-2026-06.sqlite3"
+
+leafy-ok wfo explore --database "$HOME\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3" --vernacular-database "$HOME\Leafy-Open-Knowledge-Data\build\wikidata-p1843-wfo-2026-06.sqlite3"
 ```
 
-Then open http://127.0.0.1:8765. The explorer shows accepted names, synonyms, source-listed classification paths and WFO links. It runs locally, reads the database only, binds to loopback and needs no JavaScript build tools or external service. See [the plant explorer guide](docs/plant-explorer.md).
+Then open http://127.0.0.1:8765. The explorer offers scientific-name search, common-name prefix search, exact BCP 47 language filters, taxonomic paths and source evidence. It runs locally, opens both databases read-only, binds to loopback and needs no JavaScript build tools or external service. See [the plant explorer guide](docs/plant-explorer.md).
 
-This first version searches scientific names only. Common-name and language-aware search will follow after the separate vernacular assertion dataset is safely integrated.
+Common-name results are visibly marked as community-contributed and pending independent review; a source reference is not presented as expert verification.
 
 ## WFO taxonomic backbone
 
@@ -132,7 +134,7 @@ See [the multilingual names policy](docs/multilingual-names.md), including the t
 - `data/taxa/`: small, pinned, attributed reference snapshots.
 - `data/vernacular/`: a pinned CC0 multilingual pilot and reproducible coverage report.
 - `examples/`: fictional illustrative records.
-- `src/leafy_open_knowledge/`: Python validation, import, query helpers and the packaged local web explorer.
+- `src/leafy_open_knowledge/`: Python validation, import, query/index helpers and the packaged local web explorer.
 - `scripts/`: reproducible source snapshot refresh tools.
 - `docs/`: data principles, source policies and reproducibility guides.
 - `tests/`: automated tests.
