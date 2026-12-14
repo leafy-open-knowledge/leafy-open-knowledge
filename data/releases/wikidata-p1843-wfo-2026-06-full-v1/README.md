@@ -1,4 +1,4 @@
-# Wikidata P1843 / WFO 2026-06 ? full harvest release candidate
+# Wikidata P1843 / WFO 2026-06 ? full harvest release
 
 This versioned bundle contains the complete WFO 2026-06 name-usage identifier pass and the Wikidata P1843 assertions retrieved for those identifiers.
 
@@ -21,4 +21,4 @@ Every imported P1843 assertion remains `community_contributed` and `pending`; a 
 
 The Wikidata-derived data is CC0 1.0. The linked WFO 2026-06 backbone is separately available from its Zenodo record and is also declared CC0 1.0. Referenced third-party works are not redistributed.
 
-**Status: release candidate; public publication is pending the Git push.**
+**Status: published in the Leafy Open Knowledge repository.**

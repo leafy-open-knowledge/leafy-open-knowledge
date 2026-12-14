@@ -59,10 +59,12 @@
     "Language tags include script and region variants and are not counts of distinct language communities.",
     "No language, script, region or community context is inferred when absent from source data.",
     "External reference metadata is preserved; referenced third-party works are not redistributed.",
-    "This bundle is prepared for publication; its status must not be described as public until the Git commit is pushed to the repository."
+    "The dataset records Wikidata community claims and has not been independently reviewed by this project; publication does not promote assertions to verified status."
   ],
   "prepared_for_publication_at": "2026-12-14T12:28:40Z",
   "publication_target": "GitHub repository",
+  "published_at": "2026-12-14T12:31:49Z",
+  "published_commit": "725024574e11555e2cc8bc2d74be616b5e6b4150",
   "release_candidate": "wikidata-p1843-wfo-2026-06-full-v1",
   "repository_path": "data/releases/wikidata-p1843-wfo-2026-06-full-v1",
   "source": {
@@ -75,7 +77,7 @@
     },
     "provider": "Wikidata"
   },
-  "status": "prepared_for_publication",
+  "status": "published",
   "taxonomic_backbone": {
     "doi": "10.5281/zenodo.20782718",
     "license": "CC0 1.0 Universal",
