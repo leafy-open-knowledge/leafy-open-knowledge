@@ -68,6 +68,26 @@ leafy-ok wfo search --database "$DATABASE" --query "Quercus ilex" --limit 10
 
 The search result distinguishes accepted name usages from synonyms and preserves the WFO taxon identifier. Continue with `leafy-ok wfo taxon --id <WFO_ID>`, `leafy-ok wfo synonyms --taxon-id <WFO_ID>` or `leafy-ok wfo path --taxon-id <WFO_ID>`. Use the same database for all commands. See [the full WFO guide](docs/wfo-backbone.md) for source integrity, record counts and limitations.
 
+**Use it from Python:**
+
+```python
+from leafy_open_knowledge.taxonomy_db import TaxonomyDatabase
+
+database_path = "path/to/wfo-2026-06.sqlite3"
+
+with TaxonomyDatabase(database_path) as plants:
+    for match in plants.search_names("Quercus ilex", limit=10):
+        print(match["scientific_name"], match["relation_status"], match["taxon_id"])
+
+    taxon = plants.get_taxon("wfo-0000291202")
+    if taxon is not None:
+        print(taxon["scientific_name"], taxon["rank"])
+        print(plants.get_synonyms(taxon["taxon_id"], limit=20))
+        print(plants.get_taxonomy_path(taxon["taxon_id"]))
+```
+
+The query interface opens SQLite in read-only mode. Search is a scientific-name prefix search; it does not yet resolve common names or fuzzy spellings.
+
 ## WFO taxonomic backbone
 
 The pinned World Flora Online Plant List 2026-06 package contains distinct source records:
