@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="Explore the source-preserving World Flora Online plant taxonomy with Leafy Open Knowledge.">
+  <title>Plant Explorer · Leafy Open Knowledge</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Leafy Open Knowledge home">
+      <span class="brand-mark" aria-hidden="true">L</span>
+      <span><strong>Leafy</strong><small>OPEN KNOWLEDGE</small></span>
+    </a>
+    <div class="source-chip"><span class="pulse"></span><span id="source-label">Connecting to local plant database…</span></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">A living index of botanical knowledge</p>
+        <h1>Explore the<br><em>plant kingdom.</em></h1>
+        <p class="intro">Search scientific plant names, follow their classification and inspect the source behind every taxonomic record.</p>
+        <form id="search-form" class="search-form" role="search">
+          <label class="sr-only" for="search-input">Scientific plant name</label>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search-input" name="q" type="search" minlength="2" maxlength="120" placeholder="Try Quercus, Rosa, Acer…" autocomplete="off" spellcheck="false" required>
+          <button type="submit">Explore <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="search-hint">Scientific-name prefix search · Accepted names, synonyms and unresolved names</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="leaf leaf-main"></div><div class="leaf leaf-side"></div><div class="stem"></div>
+        <div class="art-caption">KNOWLEDGE<br>ROOTED IN SOURCES</div>
+      </div>
+    </section>
+    <section class="stats" aria-label="Database summary">
+      <div><strong id="stat-taxa">—</strong><span>accepted taxon concepts</span></div>
+      <div><strong id="stat-names">—</strong><span>scientific name usages</span></div>
+      <div><strong id="stat-synonyms">—</strong><span>synonym usages</span></div>
+      <div class="stats-source"><span id="stat-release">WFO release —</span><span id="stat-license">Source licence pending</span></div>
+    </section>
+    <section class="workspace" aria-label="Plant search and details">
+      <div class="results-column">
+        <div class="section-heading">
+          <div><p class="eyebrow">The botanical index</p><h2>Search results</h2></div>
+          <span id="result-count" class="result-count" aria-live="polite">Ready when you are</span>
+        </div>
+        <div id="results" class="results-list">
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">✳</span>
+            <h3>Start with a plant name</h3>
+            <p>Search a genus or scientific-name prefix. Try one of these:</p>
+            <div class="suggestions">
+              <button type="button" data-query="Quercus">Quercus</button>
+              <button type="button" data-query="Rosa">Rosa</button>
+              <button type="button" data-query="Acer">Acer</button>
+              <button type="button" data-query="Solanum">Solanum</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="detail-column" aria-label="Selected taxon details">
+        <div id="details" class="detail-placeholder">
+          <div class="detail-flower" aria-hidden="true">❋</div>
+          <p class="eyebrow">Go deeper</p>
+          <h2>Every name has a story.</h2>
+          <p>Select a result to see its taxonomic path, source-listed synonyms and stable WFO identifier.</p>
+          <div class="trust-note"><strong>Evidence before certainty.</strong><span>Taxonomic status is always shown in the context of its named source and release.</span></div>
+        </div>
+      </aside>
+    </section>
+    <section class="principles">
+      <div><span class="principle-number">01</span><h3>Source-preserving</h3><p>Names and taxon concepts remain linked to the source that published them.</p></div>
+      <div><span class="principle-number">02</span><h3>Honest about uncertainty</h3><p>A synonym, an unresolved record and an accepted name are never silently merged.</p></div>
+      <div><span class="principle-number">03</span><h3>Open and reusable</h3><p>Built on an openly licensed reference release with reproducible data tools.</p></div>
+    </section>
+    <section class="scope-note">
+      <strong>What this first explorer does — and does not do</strong>
+      <p>This version searches scientific-name prefixes in the World Flora Online Plant List. Common-name search, vernacular-language filters, plant photographs and identification are not yet integrated into this interface. WFO status is source-specific, not a universal verdict; records should be interpreted with their source and release.</p>
+      <a href="https://github.com/leafy-open-knowledge/leafy-open-knowledge" target="_blank" rel="noopener noreferrer">Explore the open-source project ↗</a>
+    </section>
+  </main>
+  <footer><span>Leafy Open Knowledge</span><span>Botanical knowledge, with its sources attached.</span></footer>
+  <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>

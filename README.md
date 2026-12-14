@@ -16,13 +16,14 @@ Leafy Open Knowledge provides:
 - A reproducible, queryable World Flora Online plant taxonomy import.
 - A language-aware schema for sourced vernacular-name assertions.
 - Reproducible coverage reports by language, script, taxonomic family and rank, tied to exact harvest manifests.
+- A dependency-free local plant explorer for scientific-name search, taxonomic paths and source-listed synonyms.
 - Explicit provenance, source releases, identifiers and licence metadata.
 - A separation between observations, interpretations, hypotheses and taxonomic concepts.
 - Explicit uncertainty and a valid way to abstain when evidence is insufficient.
 
 ## Project status
 
-**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned, and the WFO 2026-06 SQLite backbone is reproducible and queryable. A full Wikidata P1843 harvest has now traversed all 1,663,770 WFO name-usage identifiers, yielding 278,174 community-contributed assertions across 354 BCP 47 tags (including script and region variants); 100,613 WFO name usages have at least one assertion. The JSONL and language/taxonomy coverage reports are validated locally, but the large export is not yet published as a versioned public data release. Independent expert review, broader licensed-source ingestion and representative global language coverage remain incomplete. This is not yet a comprehensive or expert-validated multilingual plant-name dataset.
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned, and the WFO 2026-06 SQLite backbone is reproducible and queryable. A full Wikidata P1843 harvest has now traversed all 1,663,770 WFO name-usage identifiers, yielding 278,174 community-contributed assertions across 354 BCP 47 tags (including script and region variants); 100,613 WFO name usages have at least one assertion. The full harvest is packaged as a versioned CC0 data release in `data/releases/wikidata-p1843-wfo-2026-06-full-v1/`; all assertions remain community-contributed and pending independent review. Independent expert review, broader licensed-source ingestion and representative global language coverage remain incomplete. This is not yet a comprehensive or expert-validated multilingual plant-name dataset.
 
 ## Quick start
 
@@ -88,6 +89,18 @@ with TaxonomyDatabase(database_path) as plants:
 
 The query interface opens SQLite in read-only mode. Search is a scientific-name prefix search; it does not yet resolve common names or fuzzy spellings.
 
+### Browse plants without writing code
+
+Start a local browser-based explorer over the same database:
+
+```powershell
+leafy-ok wfo explore --database "$HOME\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3"
+```
+
+Then open http://127.0.0.1:8765. The explorer shows accepted names, synonyms, source-listed classification paths and WFO links. It runs locally, reads the database only, binds to loopback and needs no JavaScript build tools or external service. See [the plant explorer guide](docs/plant-explorer.md).
+
+This first version searches scientific names only. Common-name and language-aware search will follow after the separate vernacular assertion dataset is safely integrated.
+
 ## WFO taxonomic backbone
 
 The pinned World Flora Online Plant List 2026-06 package contains distinct source records:
@@ -119,7 +132,7 @@ See [the multilingual names policy](docs/multilingual-names.md), including the t
 - `data/taxa/`: small, pinned, attributed reference snapshots.
 - `data/vernacular/`: a pinned CC0 multilingual pilot and reproducible coverage report.
 - `examples/`: fictional illustrative records.
-- `src/leafy_open_knowledge/`: Python validation, import and query helpers.
+- `src/leafy_open_knowledge/`: Python validation, import, query helpers and the packaged local web explorer.
 - `scripts/`: reproducible source snapshot refresh tools.
 - `docs/`: data principles, source policies and reproducibility guides.
 - `tests/`: automated tests.
@@ -142,7 +155,7 @@ No private Leafy source code, models, weights, datasets, prompts, credentials, s
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [the roadmap](docs/roadmap.md), [the data principles](docs/data-principles.md), [the taxon corpus guide](docs/taxon-reference-corpus.md), [the multilingual names policy](docs/multilingual-names.md) and [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [the roadmap](docs/roadmap.md), [the plant explorer guide](docs/plant-explorer.md), [the data principles](docs/data-principles.md), [the taxon corpus guide](docs/taxon-reference-corpus.md), [the multilingual names policy](docs/multilingual-names.md) and [SECURITY.md](SECURITY.md).
 
 ## Licensing
 

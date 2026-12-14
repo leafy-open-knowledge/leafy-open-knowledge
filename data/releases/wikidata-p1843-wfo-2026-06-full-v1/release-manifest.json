@@ -1,0 +1,100 @@
+{
+  "evidence_policy": {
+    "evidence_class": "community_contributed",
+    "expert_verified": false,
+    "review_status": "pending"
+  },
+  "files": {
+    "README.md": {
+      "sha256": "32bd5472618a403231b96d2857b62f40873e3e5f8199ae2dfe4eaddc7071f773",
+      "size_bytes": 1812
+    },
+    "harvest-report.json": {
+      "sha256": "b7ff803cb65ba923499673f4f47362dc232d19e6da29e5bd190b30515afb8378",
+      "size_bytes": 6676
+    },
+    "language-coverage.json": {
+      "sha256": "ace8496f57f3e63b01e5a63bc3a83a2442eccdf07eca821db0dc2f44d61ff156",
+      "size_bytes": 2715796
+    },
+    "taxonomy-coverage.json": {
+      "sha256": "594b7928f1dc8ba7c359ccbc88ebaaf91bed8709be3d2de514123cc236b9f7cb",
+      "size_bytes": 2398705
+    },
+    "vernacular-name.schema.json": {
+      "sha256": "ffc1781df8f9b4dd33f52b3af2d4b69c032f9285d5ca922ad40ff090c8e1343c",
+      "size_bytes": 8224
+    },
+    "wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.gz": {
+      "sha256": "76abb60267bed0173d9fe79cb68e81cf65b0bf262b8ed1f5d1d2618a9bfac22e",
+      "size_bytes": 29117805
+    }
+  },
+  "generated_at": "2026-12-14T12:00:37Z",
+  "harvest": {
+    "assertion_count": 278174,
+    "assertions_with_references": 266231,
+    "batches_completed": 3328,
+    "completed_at": "2026-12-14T11:44:43Z",
+    "duplicate_assertion_id_count": 0,
+    "language_tag_count": 354,
+    "multi_mapped_statement_count": 449,
+    "primary_language_subtag_count": 304,
+    "reference_rows": 355799,
+    "started_at": "2026-12-13T19:59:44Z",
+    "status": "complete",
+    "unique_reference_nodes": 47268,
+    "unique_wfo_name_usages_with_assertions": 100613,
+    "wfo_name_usages_queried": 1663770
+  },
+  "integrity": {
+    "gzip_roundtrip_verified": true,
+    "gzip_uncompressed_size_bytes": 454067702,
+    "source_jsonl_sha256": "046300b05d897b92e085f5e922f773601f7c3466ec26fcd2e285b8e1eaf049e0",
+    "source_jsonl_size_bytes": 454067702
+  },
+  "limitations": [
+    "Wikidata P1843 claims are community-maintained and have not been independently reviewed by this project.",
+    "Full WFO identifier coverage does not imply complete or representative global vernacular-name coverage.",
+    "Language tags include script and region variants and are not counts of distinct language communities.",
+    "No language, script, region or community context is inferred when absent from source data.",
+    "External reference metadata is preserved; referenced third-party works are not redistributed.",
+    "This bundle is prepared for publication; its status must not be described as public until the Git commit is pushed to the repository."
+  ],
+  "prepared_for_publication_at": "2026-12-14T12:28:40Z",
+  "publication_target": "GitHub repository",
+  "release_candidate": "wikidata-p1843-wfo-2026-06-full-v1",
+  "repository_path": "data/releases/wikidata-p1843-wfo-2026-06-full-v1",
+  "source": {
+    "dataset": "Wikidata structured data",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "properties": {
+      "taxonomic_identifier": "P7715",
+      "vernacular_name": "P1843"
+    },
+    "provider": "Wikidata"
+  },
+  "status": "prepared_for_publication",
+  "taxonomic_backbone": {
+    "doi": "10.5281/zenodo.20782718",
+    "license": "CC0 1.0 Universal",
+    "provider": "World Flora Online",
+    "release": "2026-06"
+  },
+  "taxonomy_coverage": {
+    "asserted_name_usages_without_family": 1775,
+    "assertion_count": 278174,
+    "assertion_coverage_pct_of_family_mapped_scope": 6.6757,
+    "assertion_coverage_pct_of_scope": 6.0473,
+    "family_count_in_scope": 738,
+    "family_count_with_assertions": 687,
+    "family_mapped_scope_count": 1480554,
+    "family_unmapped_scope_count": 183216,
+    "language_family_pair_count": 11630,
+    "rank_count_in_scope": 29,
+    "unique_asserted_name_usages_with_family": 98838,
+    "unique_wfo_name_usages_with_assertions": 100613,
+    "wfo_name_usage_scope_count": 1663770
+  }
+}

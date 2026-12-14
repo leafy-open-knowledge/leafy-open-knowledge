@@ -2,6 +2,13 @@
 
 Notable project changes are recorded here.
 
+## 0.8.0 — 2026-12-14
+
+- Added a dependency-free local browser explorer for the pinned WFO SQLite database, with scientific-name prefix search, accepted/synonym/unlinked distinctions, taxonomic paths and source-listed synonyms.
+- Added a read-only loopback-only HTTP interface with bounded inputs, parameterized database queries, restrictive browser security headers and no cross-origin access.
+- Packaged the explorer's HTML, CSS and JavaScript assets in Python distributions and documented Windows/macOS/Linux startup.
+- Added HTTP integration tests for search, taxon details, source metadata, static assets, invalid inputs and remote-bind rejection.
+
 ## 0.7.0 — 2026-12-14
 
 - Added a reproducible taxonomy-aware vernacular coverage atlas grouped by WFO family, taxonomic rank and language.

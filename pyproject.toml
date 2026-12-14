@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leafy-open-knowledge"
-version = "0.7.0"
+version = "0.8.0"
 description = "Provenance-aware botanical observations, global taxonomy and multilingual plant names"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -23,7 +23,7 @@ leafy-ok = "leafy_open_knowledge.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-leafy_open_knowledge = ["schemas/v1/*.json"]
+leafy_open_knowledge = ["schemas/v1/*.json", "web/*.html", "web/*.css", "web/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

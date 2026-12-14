@@ -9,6 +9,8 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 - [x] Build an indexed local SQLite database with source metadata.
 - [x] Report orphaned and unresolved source relationships without inventing repairs.
 - [x] Add CLI search and taxonomic path queries.
+- [x] Deliver a first no-code local web explorer for scientific-name search, taxonomic paths and source-listed synonyms.
+- [ ] Extend the explorer with reviewed vernacular-name search, language/region filters and source-level evidence views.
 - [ ] Publish a signed release with wheel, checksums and machine-readable build report.
 - [ ] Add independent botanical review of a stratified sample of imported records.
 
@@ -17,7 +19,7 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 - [x] Publish a language-aware assertion schema and source policy.
 - [x] Implement a reproducible Wikidata P1843 importer linked by WFO P7715 identifiers, preserving language tags, statement IDs, references and WFO synonym-to-accepted mappings.
 - [x] Complete a rate-limit-compliant Wikidata P1843 harvest across all 1,663,770 WFO 2026-06 name-usage identifiers; validate the JSONL and coverage reports locally.
-- [ ] Publish the immutable source snapshot, completion manifest and validated coverage reports as a versioned data release.
+- [x] Publish the compressed immutable source snapshot, completion manifest, schema and validated coverage reports as a versioned data release.
 - [ ] Add a separate discovery-only layer for Wikidata labels and aliases; never count them as attested vernacular names by default.
 - [ ] Implement GBIF ChecklistBank ingestion only for individually reviewed source datasets and licences.
 - [ ] Add national/regional floras with compatible licences and explicit source metadata.
@@ -110,7 +112,7 @@ Define a small provider-adapter interface and source manifest so every new check
 
 1. Package the completed full-scope harvest with a reproducible manifest, checksums and validation evidence; verify it from a clean environment.
 2. Publish the immutable source snapshot and coverage atlas as a versioned data release.
-3. Build a no-code plant explorer for scientific/common-name search, taxonomic navigation, language filters and visible evidence status.
+3. Extend the first no-code plant explorer with the separately validated vernacular corpus, common-name search, language/region filters and visible evidence status.
 4. Add discovery-only Wikidata labels/aliases and then ingest additional GBIF ChecklistBank or regional sources only after per-dataset licence review.
 5. Build the Taxonomy Diff Observatory and run the 100-name cross-backbone graph pilot.
 6. Establish expert/community review and a public correction workflow before promoting any names to verified status.

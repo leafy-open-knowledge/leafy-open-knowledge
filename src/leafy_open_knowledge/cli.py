@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from leafy_open_knowledge.explorer import serve as serve_explorer
 from leafy_open_knowledge.coverage import (
     build_vernacular_coverage_report,
     write_vernacular_coverage_report,
@@ -130,6 +131,11 @@ def _build_parser() -> argparse.ArgumentParser:
     path.add_argument("--taxon-id", required=True)
     path.add_argument("--max-depth", type=int, default=128)
 
+    explore = wfo_actions.add_parser("explore", help="open a local read-only botanical web explorer")
+    explore.add_argument("--database", required=True, help="path to the built WFO SQLite database")
+    explore.add_argument("--host", default="127.0.0.1", help="loopback address only (default: 127.0.0.1)")
+    explore.add_argument("--port", type=int, default=8765, help="local web port (default: 8765)")
+
     return parser
 
 
@@ -234,6 +240,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.wfo_command == "build":
         report = build_wfo_database(args.archive, args.output)
         _print_json(report)
+        return 0
+
+    if args.wfo_command == "explore":
+        try:
+            serve_explorer(args.database, host=args.host, port=args.port)
+        except (OSError, ValueError) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
         return 0
 
     with TaxonomyDatabase(args.database) as database:

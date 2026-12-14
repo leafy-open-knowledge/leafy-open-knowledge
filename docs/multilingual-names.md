@@ -61,7 +61,7 @@ Validated local coverage reports record:
 
 The largest tag counts include `zh` (81,555), `zh-hans` (73,359) and `en` (46,808). These counts demonstrate substantial source imbalance; tag variants are not counts of distinct language communities. The harvest covers the complete WFO identifier universe, but Wikidata's community-maintained claims remain incomplete, source-biased and unverified by this project. Every imported assertion remains `community_contributed` and `pending`. A missing claim is not evidence that a language or community lacks a plant name.
 
-The final JSONL, completion manifest, immutable snapshot and both coverage reports were generated and validated locally outside Git. **A versioned public data release is still pending**, so these full-harvest files are not yet downloadable from this repository. The 500-ID pilot remains the only vernacular dataset currently committed to Git.
+The compressed full-harvest JSONL, completion manifest, immutable snapshot metadata, schema and both validated coverage reports are packaged in [`data/releases/wikidata-p1843-wfo-2026-06-full-v1/`](../data/releases/wikidata-p1843-wfo-2026-06-full-v1/). The release manifest and `SHA256SUMS.txt` provide file-level integrity checks. The uncompressed source JSONL and WFO SQLite database remain outside Git; the committed gzip archive is the public data artifact. Every assertion remains community-contributed and pending independent review.
 
 ### Reproduce an import
 
