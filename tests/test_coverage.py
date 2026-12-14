@@ -10,6 +10,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from leafy_open_knowledge.coverage import (
+    _explicit_region_subtag,
     _explicit_script_subtag,
     build_vernacular_coverage_report,
     write_vernacular_coverage_report,
@@ -33,6 +34,8 @@ class VernacularCoverageTests(unittest.TestCase):
         self.assertEqual(report["metrics"]["taxa_with_assertions"], 98)
         self.assertEqual(report["metrics"]["language_tag_count"], 87)
         self.assertEqual(report["metrics"]["primary_language_subtag_count"], 79)
+        self.assertEqual(report["metrics"]["explicit_region_subtag_count"], 7)
+        self.assertEqual(report["explicit_region_subtag_counts"], {"CA": 2, "TW": 4, "US": 1})
         self.assertEqual(report["metrics"]["assertions_with_references"], 650)
         self.assertEqual(report["metrics"]["multi_mapped_statement_count"], 0)
 
@@ -59,6 +62,17 @@ class VernacularCoverageTests(unittest.TestCase):
         self.assertEqual(_explicit_script_subtag("ms-arab"), "arab")
         self.assertIsNone(_explicit_script_subtag("ru"))
         self.assertIsNone(_explicit_script_subtag("en-us"))
+        self.assertIsNone(_explicit_script_subtag("en-x-latn"))
+        self.assertIsNone(_explicit_script_subtag("en-u-ca-latn"))
+
+    def test_explicit_region_subtags_are_parsed_without_inference(self) -> None:
+        self.assertEqual(_explicit_region_subtag("zh-hans-tw"), "TW")
+        self.assertEqual(_explicit_region_subtag("es-419"), "419")
+        self.assertEqual(_explicit_region_subtag("zh-cmn-hans-cn"), "CN")
+        self.assertEqual(_explicit_region_subtag("fr-ca"), "CA")
+        self.assertIsNone(_explicit_region_subtag("en"))
+        self.assertIsNone(_explicit_region_subtag("en-x-us"))
+        self.assertIsNone(_explicit_region_subtag("en-u-rg-uszzzz"))
 
     def test_one_statement_can_map_to_multiple_taxa_and_is_reported(self) -> None:
         first = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])

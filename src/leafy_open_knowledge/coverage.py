@@ -19,17 +19,53 @@ COVERAGE_LIMITATIONS = [
     "Distinct BCP 47 tags include regional and script variants; they are not counts of distinct language communities.",
     "Primary language subtags are syntactic groupings, not proof that two tags represent the same language.",
     "Only explicit four-letter script subtags are counted; no script is inferred from Unicode text.",
+    "Only explicit BCP 47 region subtags are counted; they are tag metadata, not evidence of geographic usage scope.",
     "Non-ASCII counts include accented Latin characters and are not a non-Latin script classifier.",
     "A source reference is evidence metadata, not an independent assessment of reference quality.",
 ]
 
 
+def _explicit_language_subtags(language_tag: str) -> tuple[str | None, str | None]:
+    """Return explicit BCP 47 script and region subtags in their grammar positions."""
+    subtags = language_tag.split("-")
+    if not subtags:
+        return None, None
+
+    index = 1
+    language = subtags[0]
+    if len(language) in (2, 3):
+        extlang_count = 0
+        while (
+            index < len(subtags)
+            and extlang_count < 3
+            and len(subtags[index]) == 3
+            and subtags[index].isalpha()
+        ):
+            index += 1
+            extlang_count += 1
+
+    script = None
+    region = None
+    if index < len(subtags) and len(subtags[index]) == 4 and subtags[index].isalpha():
+        script = subtags[index].lower()
+        index += 1
+    if index < len(subtags):
+        candidate = subtags[index]
+        if (len(candidate) == 2 and candidate.isalpha()) or (
+            len(candidate) == 3 and candidate.isdigit()
+        ):
+            region = candidate.upper()
+    return script, region
+
+
 def _explicit_script_subtag(language_tag: str) -> str | None:
     """Return an explicit BCP 47 script subtag without inferring a default script."""
-    for subtag in language_tag.split("-")[1:]:
-        if len(subtag) == 4 and subtag.isalpha():
-            return subtag.lower()
-    return None
+    return _explicit_language_subtags(language_tag)[0]
+
+
+def _explicit_region_subtag(language_tag: str) -> str | None:
+    """Return an explicit BCP 47 region subtag, not a geographic usage claim."""
+    return _explicit_language_subtags(language_tag)[1]
 
 
 def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
@@ -42,6 +78,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     language_tags: Counter[str] = Counter()
     primary_languages: Counter[str] = Counter()
     explicit_scripts: Counter[str] = Counter()
+    explicit_regions: Counter[str] = Counter()
     taxa: Counter[str] = Counter()
     evidence_classes: Counter[str] = Counter()
     review_statuses: Counter[str] = Counter()
@@ -68,6 +105,9 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
             script = _explicit_script_subtag(language_tag)
             if script:
                 explicit_scripts[script] += 1
+            region = _explicit_region_subtag(language_tag)
+            if region:
+                explicit_regions[region] += 1
 
             taxon_ref = record["taxon_ref"]
             taxa[taxon_ref["taxon_id"]] += 1
@@ -123,6 +163,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
             "taxa_with_assertions": len(taxa),
             "language_tag_count": len(language_tags),
             "primary_language_subtag_count": len(primary_languages),
+            "explicit_region_subtag_count": sum(explicit_regions.values()),
             "assertions_with_references": assertions_with_references,
             "reference_row_count": source_reference_rows,
             "unique_reference_node_count": len(reference_nodes),
@@ -135,6 +176,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
         "language_tag_counts": dict(sorted(language_tags.items())),
         "primary_language_counts": dict(sorted(primary_languages.items())),
         "explicit_script_subtag_counts": dict(sorted(explicit_scripts.items())),
+        "explicit_region_subtag_counts": dict(sorted(explicit_regions.items())),
         "taxon_assertion_counts": dict(sorted(taxa.items())),
         "evidence_class_counts": dict(sorted(evidence_classes.items())),
         "review_status_counts": dict(sorted(review_statuses.items())),

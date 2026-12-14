@@ -10,6 +10,7 @@ Notable project changes are recorded here.
 - Added a dedicated JSON Schema, CLI validation command and regression tests for WFO hierarchy cycles, synonym mapping, unlinked usages and stale manifests.
 - Compiled the vernacular JSONL schema validator once per file instead of reloading and recompiling it for every assertion, preserving streaming validation while reducing large-harvest overhead.
 - Switched package license metadata to the SPDX `MIT` expression and explicit license files, removing the deprecated setuptools license-table configuration.
+- Added explicit BCP 47 region-subtag coverage without inferring geographic usage or misclassifying extension/private-use subtags.
 
 ## 0.6.3 — 2026-12-13
 

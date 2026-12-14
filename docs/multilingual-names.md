@@ -81,7 +81,7 @@ leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-p
 leafy-ok validate-coverage coverage-report.json
 ```
 
-The report streams the JSONL input and exposes BCP 47 tag counts, primary language subtags, explicit script subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
+The report streams the JSONL input and exposes BCP 47 tag counts, primary language subtags, explicit script and region subtags, taxon counts, evidence classes, review states, reference coverage, duplicate identifiers and non-ASCII name counts. It deliberately does not infer a script from the language or from the text. Region subtags are counted only in their BCP 47 grammar position; they are language-tag metadata, not evidence of geographic usage scope. Extension and private-use subtags are not mistaken for scripts or regions. Regional/script tag variants are counted separately, and non-ASCII is not treated as a non-Latin script classifier. These metrics describe the supplied snapshot only; they do not measure global completeness or language vitality.
 
 ### Taxonomy-aware coverage atlas
 
