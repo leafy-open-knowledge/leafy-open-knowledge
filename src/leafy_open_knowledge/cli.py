@@ -188,10 +188,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.output:
                 output_path = write_vernacular_coverage_report(report, args.output)
                 print(f"WRITTEN: {output_path}")
+            else:
+                _print_json(report)
         except (OSError, ValueError) as error:
             print(f"ERROR: {error}", file=sys.stderr)
             return 1
-        _print_json(report)
         return 0
 
     if args.command == "coverage-taxonomy":
@@ -204,10 +205,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.output:
                 output_path = write_vernacular_taxonomy_coverage_report(report, args.output)
                 print(f"WRITTEN: {output_path}")
+            else:
+                _print_json(report)
         except (OSError, ValueError) as error:
             print(f"ERROR: {error}", file=sys.stderr)
             return 1
-        _print_json(report)
         return 0
 
     if args.command == "wikidata" and args.wikidata_command == "vernacular":

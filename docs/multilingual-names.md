@@ -45,6 +45,24 @@ A single Wikidata P1843 statement can be linked to multiple WFO identifiers thro
 
 A live WDQS v2 throughput pilot on 2026-12-13 queried 500 accepted WFO 2026-06 name identifiers: 20 selected known species plus 480 additional accepted WFO taxa. It retrieved 715 assertions across 98 of the 500 queried taxa. The export contains 87 distinct BCP 47 tags representing 79 primary language subtags (regional and script variants are counted separately); 650 assertions have at least one source reference, represented by 879 reference rows and 168 unique reference nodes. A total of 425 name strings contain non-ASCII characters; the sample includes Han, Cyrillic, Arabic, Hebrew, Devanagari, Gurmukhi, Bengali, Tamil, Sinhala, Malayalam, Georgian and Thai text. All 715 records remain pending review, passed the JSONL validator, and have unique assertion identifiers and unique statement-to-WFO mappings. This is a deterministic throughput pilot, not a random or globally representative sample, a complete harvest or a global coverage claim.
 
+### Full WFO 2026-06 identifier harvest
+
+A rate-limit-compliant WDQS v2 harvest completed on 2026-12-14. It traversed all **1,663,770** WFO 2026-06 name-usage identifiers in 3,328 sequential batches and retrieved **278,174** P1843 assertion-to-WFO mappings.
+
+Validated local coverage reports record:
+
+- 100,613 distinct WFO name usages with at least one assertion.
+- 354 distinct BCP 47 tags, including script and region variants, representing 304 primary language subtags.
+- 266,231 assertions with at least one source reference, represented by 355,799 reference rows and 47,268 unique reference nodes.
+- 194,292 name assertions containing non-ASCII characters.
+- Zero duplicate assertion identifiers and 449 source statements mapped to multiple WFO name usages.
+- 738 WFO families in scope, 687 with at least one assertion; 29 taxonomic ranks and 11,630 language-by-family pairs.
+- 6.0473% of all WFO name usages have an assertion; coverage is 6.6757% within the family-mapped scope.
+
+The largest tag counts include `zh` (81,555), `zh-hans` (73,359) and `en` (46,808). These counts demonstrate substantial source imbalance; tag variants are not counts of distinct language communities. The harvest covers the complete WFO identifier universe, but Wikidata's community-maintained claims remain incomplete, source-biased and unverified by this project. Every imported assertion remains `community_contributed` and `pending`. A missing claim is not evidence that a language or community lacks a plant name.
+
+The final JSONL, completion manifest, immutable snapshot and both coverage reports were generated and validated locally outside Git. **A versioned public data release is still pending**, so these full-harvest files are not yet downloadable from this repository. The 500-ID pilot remains the only vernacular dataset currently committed to Git.
+
 ### Reproduce an import
 
 Build the WFO database first, then run a bounded smoke import before a full harvest:

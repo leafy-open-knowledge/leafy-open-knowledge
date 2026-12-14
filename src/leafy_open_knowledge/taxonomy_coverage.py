@@ -18,10 +18,11 @@ from leafy_open_knowledge.validator import (
 REPORT_SCHEMA_VERSION = "1.0.0"
 
 LIMITATIONS = [
-    "The queried identifier scope is a deterministic lexicographic prefix, not a random or globally representative sample.",
+    "For partial harvests, the queried identifier scope is a deterministic lexicographic prefix rather than a random sample.",
     "Family assignment follows only the pinned WFO parent hierarchy; no cross-provider taxonomy reconciliation is performed.",
     "WFO name usages without an accepted or synonym relationship, and usages without a family ancestor, remain unclassified.",
     "Counts describe WFO name usages and source assertions, not unique species or independently verified vernacular names.",
+    "Wikidata community claims are not a representative survey of all vernacular names.",
     "Wikidata P1843 assertions remain community-contributed and pending independent review.",
     "No language, script, region or community context is inferred when absent from source data.",
 ]
@@ -202,6 +203,7 @@ def build_vernacular_taxonomy_coverage_report(
         if expected_release != release:
             raise ValueError("Harvest manifest release does not match the WFO database.")
         available_wfo_ids = _count_wfo_ids(connection)
+        scope_is_complete = scope_prefix_count == available_wfo_ids
         if int(manifest.get("wfo_name_usages_available", -1)) != available_wfo_ids:
             raise ValueError("Harvest manifest WFO identifier count does not match the database.")
         if scope_prefix_count > available_wfo_ids:
@@ -352,7 +354,12 @@ def build_vernacular_taxonomy_coverage_report(
         "family_counts": family_counts,
         "rank_counts": rank_counts,
         "language_family_counts": language_family_counts,
-        "limitations": LIMITATIONS.copy(),
+        "limitations": (
+            [
+                "The harvest covers every WFO name-usage identifier in the pinned release; Wikidata claims remain community-maintained and may be incomplete or source-biased."
+            ] + LIMITATIONS[1:]
+            if scope_is_complete else LIMITATIONS.copy()
+        ),
     }
     errors = validate_vernacular_taxonomy_coverage_report(report)
     if errors:

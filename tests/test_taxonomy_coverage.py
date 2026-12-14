@@ -217,6 +217,7 @@ class VernacularTaxonomyCoverageTests(unittest.TestCase):
             self.assertEqual(report["scope"]["queried_wfo_name_usages"], 5)
             self.assertEqual(report["metrics"]["assertion_count"], 1)
             self.assertEqual(report["harvest"]["manifest_type"], "completed_harvest_report")
+            self.assertIn("covers every WFO name-usage identifier", report["limitations"][0])
 
     def test_rejects_cycles_in_wfo_parent_hierarchy(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

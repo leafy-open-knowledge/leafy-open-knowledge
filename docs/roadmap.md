@@ -16,11 +16,12 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 
 - [x] Publish a language-aware assertion schema and source policy.
 - [x] Implement a reproducible Wikidata P1843 importer linked by WFO P7715 identifiers, preserving language tags, statement IDs, references and WFO synonym-to-accepted mappings.
-- [ ] Complete a rate-limit-compliant full Wikidata harvest and publish its source snapshot and coverage report.
+- [x] Complete a rate-limit-compliant Wikidata P1843 harvest across all 1,663,770 WFO 2026-06 name-usage identifiers; validate the JSONL and coverage reports locally.
+- [ ] Publish the immutable source snapshot, completion manifest and validated coverage reports as a versioned data release.
 - [ ] Add a separate discovery-only layer for Wikidata labels and aliases; never count them as attested vernacular names by default.
 - [ ] Implement GBIF ChecklistBank ingestion only for individually reviewed source datasets and licences.
 - [ ] Add national/regional floras with compatible licences and explicit source metadata.
-- [ ] Build a language and script coverage report, including missingness and source bias.
+- [x] Generate and validate language/script and taxonomy-aware coverage reports for the full pinned WFO identifier scope; expose source bias and missingness without inferring absent data.
 - [ ] Establish expert review and community contribution workflows.
 - [ ] Publish a first audited multilingual release; do not count generated translations as attested names.
 
@@ -107,11 +108,12 @@ Define a small provider-adapter interface and source manifest so every new check
 
 ### Proposed order
 
-1. Finish and validate the first real Wikidata v2 harvest.
-2. Publish the Language Coverage Atlas for that bounded snapshot.
-3. Build the Taxonomy Diff Observatory using two pinned WFO releases.
-4. Run the 100-name cross-backbone graph pilot.
-5. Establish the contribution/review protocol before opening large-scale community intake.
-6. Build the benchmark and proof-carrying release pipeline as independent, testable products.
+1. Package the completed full-scope harvest with a reproducible manifest, checksums and validation evidence; verify it from a clean environment.
+2. Publish the immutable source snapshot and coverage atlas as a versioned data release.
+3. Build a no-code plant explorer for scientific/common-name search, taxonomic navigation, language filters and visible evidence status.
+4. Add discovery-only Wikidata labels/aliases and then ingest additional GBIF ChecklistBank or regional sources only after per-dataset licence review.
+5. Build the Taxonomy Diff Observatory and run the 100-name cross-backbone graph pilot.
+6. Establish expert/community review and a public correction workflow before promoting any names to verified status.
+7. Publish an independently reviewed name-resolution benchmark and track real downstream integrations.
 
 These directions are research proposals, not claims about existing functionality or promised results.

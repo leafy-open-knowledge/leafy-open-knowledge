@@ -22,7 +22,7 @@ Leafy Open Knowledge provides:
 
 ## Project status
 
-**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned; a local WFO 2026-06 SQLite build has been generated and smoke-tested. The repository includes a pinned 500-ID Wikidata vernacular pilot (715 assertions), reproducible language/evidence coverage, and a taxonomy-aware atlas CLI for measuring family, rank and language gaps against exact harvest scopes. Broad harvesting, expert review and global language coverage remain incomplete. This is not yet a community standard or a comprehensive multilingual plant-name dataset.
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned, and the WFO 2026-06 SQLite backbone is reproducible and queryable. A full Wikidata P1843 harvest has now traversed all 1,663,770 WFO name-usage identifiers, yielding 278,174 community-contributed assertions across 354 BCP 47 tags (including script and region variants); 100,613 WFO name usages have at least one assertion. The JSONL and language/taxonomy coverage reports are validated locally, but the large export is not yet published as a versioned public data release. Independent expert review, broader licensed-source ingestion and representative global language coverage remain incomplete. This is not yet a comprehensive or expert-validated multilingual plant-name dataset.
 
 ## Quick start
 
