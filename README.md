@@ -36,6 +36,38 @@ Python 3.10 or newer.
     leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.json
     leafy-ok validate-coverage coverage-report.json
 
+## Try the plant taxonomy database
+
+The WFO backbone is downloaded and built locally; the large source archive and SQLite database are not stored in Git. After installing the package, choose a data directory outside the repository so datasets do not clutter your clone.
+
+**Windows (PowerShell):**
+
+```powershell
+$Data = Join-Path $HOME "Leafy-Open-Knowledge-Data"
+$Cache = Join-Path $Data "raw\wfo-2026-06"
+$Database = Join-Path $Data "build\wfo-2026-06.sqlite3"
+
+leafy-ok wfo fetch --cache-dir $Cache
+leafy-ok wfo build --archive (Join-Path $Cache "wfo_plantlist_2026-06.zip") --output $Database
+leafy-ok wfo stats --database $Database
+leafy-ok wfo search --database $Database --query "Quercus ilex" --limit 10
+```
+
+**macOS / Linux (Bash):**
+
+```bash
+DATA_DIR="$HOME/.local/share/leafy-open-knowledge"
+CACHE_DIR="$DATA_DIR/raw/wfo-2026-06"
+DATABASE="$DATA_DIR/build/wfo-2026-06.sqlite3"
+
+leafy-ok wfo fetch --cache-dir "$CACHE_DIR"
+leafy-ok wfo build --archive "$CACHE_DIR/wfo_plantlist_2026-06.zip" --output "$DATABASE"
+leafy-ok wfo stats --database "$DATABASE"
+leafy-ok wfo search --database "$DATABASE" --query "Quercus ilex" --limit 10
+```
+
+The search result distinguishes accepted name usages from synonyms and preserves the WFO taxon identifier. Continue with `leafy-ok wfo taxon --id <WFO_ID>`, `leafy-ok wfo synonyms --taxon-id <WFO_ID>` or `leafy-ok wfo path --taxon-id <WFO_ID>`. Use the same database for all commands. See [the full WFO guide](docs/wfo-backbone.md) for source integrity, record counts and limitations.
+
 ## WFO taxonomic backbone
 
 The pinned World Flora Online Plant List 2026-06 package contains distinct source records:
