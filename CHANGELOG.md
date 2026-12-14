@@ -5,10 +5,11 @@ Notable project changes are recorded here.
 ## 0.7.0 — 2026-12-14
 
 - Added a reproducible taxonomy-aware vernacular coverage atlas grouped by WFO family, taxonomic rank and language.
-- Separate unique WFO name usages from assertion rows so repeated claims cannot inflate coverage percentages.
-- Derive the exact queried prefix from a matching v2 harvest state or completed import report; verify output identity, release, batch progress, durable byte count and assertion count before analysis.
+- Separated unique WFO name usages from assertion rows so repeated claims cannot inflate coverage percentages.
+- Derived the exact queried prefix from a matching v2 harvest state or completed import report; verified output identity, release, batch progress, durable byte count and assertion count before analysis.
 - Added a dedicated JSON Schema, CLI validation command and regression tests for WFO hierarchy cycles, synonym mapping, unlinked usages and stale manifests.
 - Compiled the vernacular JSONL schema validator once per file instead of reloading and recompiling it for every assertion, preserving streaming validation while reducing large-harvest overhead.
+- Switched package license metadata to the SPDX `MIT` expression and explicit license files, removing the deprecated setuptools license-table configuration.
 
 ## 0.6.3 — 2026-12-13
 

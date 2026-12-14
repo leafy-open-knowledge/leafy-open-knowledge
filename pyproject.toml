@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ version = "0.7.0"
 description = "Provenance-aware botanical observations, global taxonomy and multilingual plant names"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-DOCS.md"]
 authors = [{ name = "Leafy Open Knowledge contributors" }]
 dependencies = ["jsonschema>=4.21,<5"]
 
