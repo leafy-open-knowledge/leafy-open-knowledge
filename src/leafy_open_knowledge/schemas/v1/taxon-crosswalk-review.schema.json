@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/leafy-open-knowledge/leafy-open-knowledge/blob/main/schemas/v1/taxon-crosswalk-review.schema.json",
+  "title": "Leafy Open Knowledge taxon crosswalk review",
+  "description": "A source-versioned, evidence-bearing review of a candidate relationship between independently maintained taxonomic records. It does not itself publish or assert an accepted crosswalk.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate_id",
+    "source_records",
+    "first_review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "candidate_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "source_records": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/sourceRecord"
+      }
+    },
+    "first_review": {
+      "$ref": "#/$defs/review"
+    },
+    "second_review": {
+      "$ref": "#/$defs/review"
+    },
+    "adjudication": {
+      "$ref": "#/$defs/adjudication"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "first_review": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "same_taxon_concept",
+                  "synonym_relationship"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          }
+        },
+        "required": [
+          "first_review"
+        ]
+      },
+      "then": {
+        "required": [
+          "second_review"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "sourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "dataset_release",
+        "taxon_id",
+        "scientific_name",
+        "rank",
+        "source_status"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taxon_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted_name_usage_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scientific_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authorship": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_record_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "relationshipDirection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_provider",
+        "source_dataset_release",
+        "source_taxon_id",
+        "target_provider",
+        "target_dataset_release",
+        "target_taxon_id"
+      ],
+      "properties": {
+        "source_provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_dataset_release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_taxon_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_dataset_release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_taxon_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewer_id",
+        "reviewer_role",
+        "reviewed_at",
+        "decision",
+        "evidence_references",
+        "rationale"
+      ],
+      "properties": {
+        "reviewer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reviewer_role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "same_taxon_concept",
+            "synonym_relationship",
+            "different_concepts",
+            "rank_mismatch",
+            "ambiguous",
+            "insufficient_evidence"
+          ]
+        },
+        "relationship_direction": {
+          "$ref": "#/$defs/relationshipDirection"
+        },
+        "evidence_references": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "synonym_relationship"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "required": [
+              "relationship_direction"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "not": {
+                  "const": "synonym_relationship"
+                }
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "relationship_direction"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_required",
+            "pending",
+            "resolved",
+            "unresolved"
+          ]
+        },
+        "adjudicator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "adjudicated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "same_taxon_concept",
+            "synonym_relationship",
+            "different_concepts",
+            "rank_mismatch",
+            "ambiguous",
+            "insufficient_evidence"
+          ]
+        },
+        "relationship_direction": {
+          "$ref": "#/$defs/relationshipDirection"
+        },
+        "evidence_references": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "resolved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "adjudicator_id",
+              "adjudicated_at",
+              "decision",
+              "evidence_references",
+              "rationale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "synonym_relationship"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "required": [
+              "relationship_direction"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "not": {
+                  "const": "synonym_relationship"
+                }
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "relationship_direction"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

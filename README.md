@@ -33,6 +33,7 @@ Python 3.10 or newer.
     pytest
     leafy-ok validate examples/observation.example.json
     leafy-ok validate-taxa data/taxa/catalogue-of-life-2026-11-20-xr.json
+    leafy-ok validate-crosswalk-review path/to/review.json
     leafy-ok validate-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl
     leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.json
     leafy-ok validate-coverage coverage-report.json

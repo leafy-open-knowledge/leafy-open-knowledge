@@ -73,3 +73,5 @@ Use `docs/templates/crosswalk-review-template.csv` as a working copy for WFO-COL
 - Keep the first and second reviews separate. Never replace the first review with the second.
 - For adjudication, record the adjudicator in `adjudicator_id`, the date in `adjudication_date`, and the resolution and evidence in `adjudication_rationale`.
 - If evidence is unavailable, state that explicitly and use `insufficient_evidence`.
+
+For a structured JSON review packet, use `schemas/v1/taxon-crosswalk-review.schema.json` and validate it with `leafy-ok validate-crosswalk-review path/to/review.json`. The validator checks source endpoint references, distinct reviewer identities, second-review requirements for proposed positive relationships, and explicit adjudication when reviewers disagree. A valid record is structurally consistent; it is not an expert certification and does not publish a crosswalk.

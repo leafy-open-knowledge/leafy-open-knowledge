@@ -23,6 +23,7 @@ from leafy_open_knowledge.vernacular_index import build_vernacular_index, Vernac
 from leafy_open_knowledge.validator import (
     validate_file,
     validate_taxon_corpus_file,
+    validate_taxon_crosswalk_review_file,
     validate_vernacular_coverage_report_file,
     validate_vernacular_taxonomy_coverage_report_file,
     validate_vernacular_jsonl_file,
@@ -48,6 +49,12 @@ def _build_parser() -> argparse.ArgumentParser:
 
     taxa = subparsers.add_parser("validate-taxa", help="validate a small taxon reference corpus JSON file")
     taxa.add_argument("path", help="path to a taxon reference corpus JSON file")
+
+    crosswalk_review = subparsers.add_parser(
+        "validate-crosswalk-review",
+        help="validate one source-versioned taxon crosswalk review JSON record",
+    )
+    crosswalk_review.add_argument("path", help="path to the taxon crosswalk review JSON file")
 
     vernacular = subparsers.add_parser(
         "validate-vernacular",
@@ -185,6 +192,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "validate-taxa":
         errors = validate_taxon_corpus_file(args.path)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(f"VALID: {args.path}")
+        return 0
+
+    if args.command == "validate-crosswalk-review":
+        errors = validate_taxon_crosswalk_review_file(args.path)
         if errors:
             for error in errors:
                 print(f"ERROR: {error}", file=sys.stderr)

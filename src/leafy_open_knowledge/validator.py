@@ -41,6 +41,19 @@ def load_taxon_corpus_schema() -> dict[str, Any]:
         return json.load(handle)
 
 
+def taxon_crosswalk_review_schema_path() -> Path:
+    """Return the packaged v1 taxon crosswalk review schema path."""
+    return Path(
+        str(files("leafy_open_knowledge").joinpath("schemas/v1/taxon-crosswalk-review.schema.json"))
+    )
+
+
+def load_taxon_crosswalk_review_schema() -> dict[str, Any]:
+    """Load the packaged taxon crosswalk review schema."""
+    with taxon_crosswalk_review_schema_path().open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def vernacular_name_schema_path() -> Path:
     """Return the packaged v1 vernacular-name schema path."""
     return Path(str(files("leafy_open_knowledge").joinpath("schemas/v1/vernacular-name.schema.json")))
@@ -77,6 +90,91 @@ def _format_errors(record: Any, schema: dict[str, Any]) -> list[str]:
 def validate_record(record: Any) -> list[str]:
     """Return observation validation errors; an empty list means valid."""
     return _format_errors(record, load_schema())
+
+
+def validate_taxon_crosswalk_review(record: Any) -> list[str]:
+    """Validate a taxon crosswalk review and its independent-review invariants."""
+    errors = _format_errors(record, load_taxon_crosswalk_review_schema())
+    if errors:
+        return errors
+
+    source_keys = {
+        (source["provider"], source["dataset_release"], source["taxon_id"])
+        for source in record["source_records"]
+    }
+    if len(source_keys) != len(record["source_records"]):
+        errors.append("source_records: duplicate provider, dataset_release and taxon_id tuple")
+
+    def check_direction(direction: dict[str, Any], location: str) -> None:
+        source_key = (
+            direction["source_provider"],
+            direction["source_dataset_release"],
+            direction["source_taxon_id"],
+        )
+        target_key = (
+            direction["target_provider"],
+            direction["target_dataset_release"],
+            direction["target_taxon_id"],
+        )
+        if source_key not in source_keys:
+            errors.append(f"{location}: source endpoint is not present in source_records")
+        if target_key not in source_keys:
+            errors.append(f"{location}: target endpoint is not present in source_records")
+        if source_key == target_key:
+            errors.append(f"{location}: source and target endpoints must be different")
+
+    first = record["first_review"]
+    first_direction = first.get("relationship_direction")
+    if first_direction is not None:
+        check_direction(first_direction, "first_review/relationship_direction")
+
+    second = record.get("second_review")
+    adjudication = record.get("adjudication")
+    if second is None:
+        if adjudication is not None:
+            errors.append("adjudication: cannot be supplied without a second_review")
+        return errors
+
+    if first["reviewer_id"] == second["reviewer_id"]:
+        errors.append("second_review/reviewer_id: must identify a reviewer independent from first_review")
+
+    second_direction = second.get("relationship_direction")
+    if second_direction is not None:
+        check_direction(second_direction, "second_review/relationship_direction")
+
+    first_signature = (first["decision"], first_direction)
+    second_signature = (second["decision"], second_direction)
+    disagreement = first_signature != second_signature
+
+    if disagreement and adjudication is None:
+        errors.append("adjudication: required when the two independent reviews disagree")
+    elif not disagreement and adjudication is not None and adjudication["status"] != "not_required":
+        errors.append("adjudication/status: must be not_required when both independent reviews agree")
+    elif disagreement and adjudication is not None and adjudication["status"] == "not_required":
+        errors.append("adjudication/status: cannot be not_required while independent reviews disagree")
+
+    if adjudication is not None:
+        adjudicator_id = adjudication.get("adjudicator_id")
+        if adjudicator_id is not None and adjudicator_id in {first["reviewer_id"], second["reviewer_id"]}:
+            errors.append("adjudication/adjudicator_id: must identify a reviewer independent from both prior reviewers")
+
+    if adjudication is not None and adjudication["status"] == "resolved":
+        adjudication_direction = adjudication.get("relationship_direction")
+        if adjudication_direction is not None:
+            check_direction(adjudication_direction, "adjudication/relationship_direction")
+
+    return errors
+
+
+def validate_taxon_crosswalk_review_file(path: str | Path) -> list[str]:
+    """Load and validate one JSON taxon crosswalk review record."""
+    file_path = Path(path)
+    try:
+        with file_path.open("r", encoding="utf-8") as handle:
+            record = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        return [f"{file_path}: {error}"]
+    return validate_taxon_crosswalk_review(record)
 
 
 def validate_taxon_corpus(record: Any) -> list[str]:
