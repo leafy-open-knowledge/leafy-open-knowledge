@@ -38,6 +38,8 @@ Python 3.10 or newer.
     leafy-ok coverage-vernacular data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl --output coverage-report.json
     leafy-ok validate-coverage coverage-report.json
 
+Review packet example: `examples/taxon-crosswalk-review.example.json`.
+
 ## Try the plant taxonomy database
 
 The WFO backbone is downloaded and built locally; the large source archive and SQLite database are not stored in Git. After installing the package, choose a data directory outside the repository so datasets do not clutter your clone.

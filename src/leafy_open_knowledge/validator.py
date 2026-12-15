@@ -104,6 +104,8 @@ def validate_taxon_crosswalk_review(record: Any) -> list[str]:
     }
     if len(source_keys) != len(record["source_records"]):
         errors.append("source_records: duplicate provider, dataset_release and taxon_id tuple")
+    if len({source["provider"] for source in record["source_records"]}) < 2:
+        errors.append("source_records: at least two distinct providers are required for a crosswalk review")
 
     def check_direction(direction: dict[str, Any], location: str) -> None:
         source_key = (

@@ -59,6 +59,10 @@ def _review_record() -> dict:
 
 
 class TaxonCrosswalkReviewTests(unittest.TestCase):
+    def test_published_example_is_valid(self) -> None:
+        example = json.loads((ROOT / "examples/taxon-crosswalk-review.example.json").read_text(encoding="utf-8"))
+        self.assertEqual(validate_taxon_crosswalk_review(example), [])
+
     def test_schema_is_valid_and_matches_packaged_copy(self) -> None:
         public_path = ROOT / "schemas/v1/taxon-crosswalk-review.schema.json"
         packaged_path = ROOT / "src/leafy_open_knowledge/schemas/v1/taxon-crosswalk-review.schema.json"
@@ -92,6 +96,12 @@ class TaxonCrosswalkReviewTests(unittest.TestCase):
             },
         ])
         self.assertEqual(validate_taxon_crosswalk_review(record), [])
+
+    def test_crosswalk_requires_two_distinct_providers(self) -> None:
+        record = _review_record()
+        record["source_records"][1]["provider"] = "WFO"
+        errors = validate_taxon_crosswalk_review(record)
+        self.assertTrue(any("two distinct providers" in error for error in errors))
 
     def test_positive_decision_requires_second_review(self) -> None:
         record = _review_record()

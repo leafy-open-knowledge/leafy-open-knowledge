@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "candidate_id": "example-only:not-a-real-crosswalk",
+  "source_records": [
+    {
+      "provider": "WFO",
+      "dataset_release": "EXAMPLE-RELEASE-A",
+      "taxon_id": "example-wfo-id",
+      "scientific_name": "Quercus examplea",
+      "authorship": "Example author",
+      "rank": "species",
+      "source_status": "accepted",
+      "source_record_url": "https://example.invalid/wfo-record"
+    },
+    {
+      "provider": "Catalogue of Life",
+      "dataset_release": "EXAMPLE-RELEASE-B",
+      "taxon_id": "example-col-id",
+      "scientific_name": "Quercus examplea",
+      "authorship": "Example author",
+      "rank": "species",
+      "source_status": "accepted",
+      "source_record_url": "https://example.invalid/col-record"
+    }
+  ],
+  "first_review": {
+    "reviewer_id": "example-reviewer-a",
+    "reviewer_role": "Example botanical reviewer",
+    "reviewed_at": "2026-01-15T10:00:00Z",
+    "decision": "insufficient_evidence",
+    "evidence_references": [
+      "https://example.invalid/evidence-a"
+    ],
+    "rationale": "Illustrative template only. Replace every example value with verified source data and real evidence."
+  }
+}

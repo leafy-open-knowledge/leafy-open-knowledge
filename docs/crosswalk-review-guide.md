@@ -38,8 +38,8 @@ A name match, authorship match, shared family, ChecklistBank `match=true`, or ma
 
 1. Open the candidate in the immutable release and verify every participating source identifier against its pinned release.
 2. Review each source record independently before comparing them. Do not edit the source records.
-3. Inspect the evidence above. Capture stable references, not just a search-result page or a statement such as “names match”.
-4. Enter one controlled value in `review_decision`, a concise `rationale`, `reviewed_at`, `reviewer_role` and `evidence_references` in the review worksheet. The second reviewer uses the corresponding `second_review_decision`, `second_reviewed_at`, `second_reviewer_role` and `second_evidence_references` fields. For VASCAN-led three-source candidates, use the release-specific CSV because the generic WFO-COL template does not contain the VASCAN source fields.
+3. Inspect the evidence above. Capture stable references, not just a search-result page or a statement such as "names match".
+4. Enter one controlled value in `review_decision`, a concise `rationale`, `reviewed_at`, `reviewer_role` and `evidence_references` in the review worksheet. The second reviewer uses the corresponding `second_review_decision`, `second_reviewed_at`, `second_reviewer_role`, `second_evidence_references` and `second_rationale` fields when working in the CSV worksheet; the JSON packet stores these in a separate `second_review` object. For VASCAN-led three-source candidates, use the release-specific CSV because the generic WFO-COL template does not contain the VASCAN source fields.
 5. A second qualified reviewer independently assesses every proposed `same_taxon_concept` or `synonym_relationship` decision. The second reviewer must not copy the first decision before completing their own assessment.
 6. If the reviewers disagree, or either chooses `ambiguous` or `insufficient_evidence`, keep the candidate unresolved. A third qualified reviewer may adjudicate; record the disagreement and adjudication rather than overwriting either review.
 7. Only after the acceptance gate is met may a reviewed relation be published in a separate, versioned crosswalk release. Keep the candidate report immutable.
@@ -61,7 +61,7 @@ A `synonym_relationship` may be published only as a distinct, typed synonym edge
 
 ## Recording requirements
 
-Use `docs/templates/crosswalk-review-template.csv` as a working copy for WFO-COL pairs; do not edit the immutable pilot CSV in place. For the VASCAN-led three-source pilot, use the CSV shipped with that release as the review worksheet; keep its `vascan_taxon_id`, `vascan_accepted_name_usage_id`, WFO candidate list and COL candidate ID intact.
+Use `docs/templates/crosswalk-review-template.csv` as a working copy for WFO-COL pairs; do not edit the immutable pilot CSV in place. For the VASCAN-led three-source pilot, the release CSV is an immutable candidate worksheet, not a complete multi-review record. Keep its `vascan_taxon_id`, `vascan_accepted_name_usage_id`, WFO candidate list and COL candidate ID intact, and create one structured JSON review packet per candidate for the independent reviews and adjudication.
 
 - Keep `wfo_id` and `col_match_id` exactly as supplied by their respective sources. For VASCAN-led candidates, also keep `vascan_taxon_id` and `vascan_accepted_name_usage_id` exactly as supplied.
 - Record source release identifiers exactly (for this pilot: WFO Plant List 2026-06, Catalogue of Life Base dataset 317052 and VASCAN v37.17).
@@ -74,4 +74,4 @@ Use `docs/templates/crosswalk-review-template.csv` as a working copy for WFO-COL
 - For adjudication, record the adjudicator in `adjudicator_id`, the date in `adjudication_date`, and the resolution and evidence in `adjudication_rationale`.
 - If evidence is unavailable, state that explicitly and use `insufficient_evidence`.
 
-For a structured JSON review packet, use `schemas/v1/taxon-crosswalk-review.schema.json` and validate it with `leafy-ok validate-crosswalk-review path/to/review.json`. The validator checks source endpoint references, distinct reviewer identities, second-review requirements for proposed positive relationships, and explicit adjudication when reviewers disagree. A valid record is structurally consistent; it is not an expert certification and does not publish a crosswalk.
+For a structured JSON review packet, copy `examples/taxon-crosswalk-review.example.json` to a new file, replace every illustrative value, consult `schemas/v1/taxon-crosswalk-review.schema.json`, and validate it with `leafy-ok validate-crosswalk-review path/to/review.json`. In JSON, the first and second reviews each have their own `decision`, `relationship_direction`, `evidence_references` and `rationale`; this is deliberately different from the flattened CSV column names. The validator checks source endpoint references, distinct reviewer identities, second-review requirements for proposed positive relationships, and explicit adjudication when reviewers disagree. A valid record is structurally consistent; it is not an expert certification and does not publish a crosswalk.
