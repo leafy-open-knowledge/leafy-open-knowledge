@@ -47,6 +47,16 @@ COL candidate results:
 
 Both pilots created zero automatic crosswalks. All records remain pending manual review.
 
+Validate both immutable releases locally with:
+
+```powershell
+python scripts/validate_crosswalk_release.py `
+  data/releases/wfo-col26-base-crosswalk-2026-12-15-pilot-v1 `
+  data/releases/vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1
+```
+
+The validator checks release manifests, artifact hashes, source IDs, review states, and CSV/JSON consistency. CI runs the same check.
+
 ## Interpretation rules
 
 1. A name string match is not proof of taxon concept identity.
@@ -60,4 +70,4 @@ Both pilots created zero automatic crosswalks. All records remain pending manual
 
 ## Next acceptance gate
 
-Use the [botanical crosswalk review protocol](crosswalk-review-guide.md) and its [review worksheet](templates/crosswalk-review-template.csv). Reviewers must record source-versioned evidence, a controlled decision, rationale and confidence. Positive relationships require independent second review; disagreements remain unresolved until adjudicated. Do not edit either immutable pilot release in place: publish completed reviews as a new, versioned artifact.
+Use the [botanical crosswalk review protocol](crosswalk-review-guide.md) and its [review worksheet](templates/crosswalk-review-template.csv). Reviewers must record source-versioned evidence, a controlled decision and a concise rationale. Proposed positive relationships require independent second review; disagreements remain unresolved until adjudicated. Do not edit either immutable pilot release in place: publish completed reviews as a new, versioned artifact.

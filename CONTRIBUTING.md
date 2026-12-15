@@ -41,6 +41,6 @@ Taxonomic assertions must retain source-specific concepts. A vernacular name is 
 
 ## Review
 
-Automated tests validate structure and invariants; they do not prove taxonomic or linguistic correctness. Changes affecting taxonomic acceptance, Indigenous names, language identification, licensing or sensitive knowledge may require independent specialist review before release.
+Automated tests validate structure and invariants; they do not prove taxonomic or linguistic correctness. Changes affecting taxonomic acceptance, Indigenous names, language identification, licensing or sensitive knowledge may require independent specialist review before release. For candidate taxon crosswalks, follow the [botanical crosswalk review protocol](docs/crosswalk-review-guide.md) and use its [review worksheet](docs/templates/crosswalk-review-template.csv), preserving independent decisions and supporting evidence.
 
 By contributing, you agree that your contributions are submitted under the repository's applicable licenses.

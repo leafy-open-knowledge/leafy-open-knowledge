@@ -38,6 +38,11 @@ jobs:
         run: leafy-ok validate-coverage coverage-report.generated.json
       - name: Compare reproducible coverage snapshot
         run: python -c "import json; from pathlib import Path; assert json.loads(Path('coverage-report.generated.json').read_text(encoding='utf-8')) == json.loads(Path('data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json').read_text(encoding='utf-8'))"
+      - name: Validate crosswalk candidate releases
+        run: >-
+          python scripts/validate_crosswalk_release.py
+          data/releases/wfo-col26-base-crosswalk-2026-12-15-pilot-v1
+          data/releases/vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1
       - name: Check WFO CLI
         run: leafy-ok wfo --help
       - name: Build wheel
