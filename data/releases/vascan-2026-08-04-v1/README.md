@@ -33,12 +33,12 @@ VASCAN taxon IDs are source-scoped and must not be interpreted as WFO IDs. The s
 
 From the repository root, after downloading the exact source archive to a location outside Git:
 
-\`\`\`powershell
+```powershell
 leafy-ok vascan import-vernacular --archive E:/Leafy-Open-Knowledge-Data/sources/vascan/2026-08-04/dwca-vascan-v37.17.zip --manifest data/sources/vascan-2026-08-04.json --output E:/Leafy-Open-Knowledge-Data/exports/vascan-2026-08-04-vernacular-v1.jsonl
 
 leafy-ok validate-vernacular E:/Leafy-Open-Knowledge-Data/exports/vascan-2026-08-04-vernacular-v1.jsonl
 leafy-ok coverage-vernacular E:/Leafy-Open-Knowledge-Data/exports/vascan-2026-08-04-vernacular-v1.jsonl --output E:/Leafy-Open-Knowledge-Data/exports/vascan-2026-08-04-vernacular-v1.coverage.json
 leafy-ok validate-coverage E:/Leafy-Open-Knowledge-Data/exports/vascan-2026-08-04-vernacular-v1.coverage.json
-\`\`\`
+```
 
 The importer verifies the source archive checksum and embedded EML title, publication date and CC0 declaration. It refuses to overwrite an existing output. A later source release requires a new reviewed manifest and a new release directory.
