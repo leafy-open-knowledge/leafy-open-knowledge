@@ -1,0 +1,25 @@
+{
+  "artifacts": {
+    "build-report.json": "b300d3bb08a8af0cfd207b628de0f9cd40e156d2eecede2487cf19d8b238f15b",
+    "vascan-2026-08-04-vernacular-v1.coverage.json": "e1d46123d10927d07d51fdd086b5a271b50a1d0944439cba95042ccafd4cf03c",
+    "vascan-2026-08-04-vernacular-v1.jsonl.gz": "1cf58c49d8c6f3673749a7a8af04c6cbed9cc8744f23ba5cfbc2f4f13dd8934d"
+  },
+  "assertion_count": 32976,
+  "attribution": "Brouillet L (2026). Database of Vascular Plants of Canada (VASCAN). Version 37.17. Université de Montréal Biodiversity Centre. Checklist dataset https://doi.org/10.5886/zw3aqw.",
+  "evidence_class": "source_attested",
+  "languages": [
+    "en",
+    "fr"
+  ],
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "release_id": "vascan-2026-08-04-v1",
+  "release_schema_version": 1,
+  "review_status": "pending",
+  "source_archive_sha256": "b613ddda9e790cd7698760546f044420fc98d59be77bd50f0465242601515334",
+  "source_eml_sha256": "5c9aec76c66fcf87d4d98cd7ca63ab90c35dc4466301377d0e3aa205bdc45107",
+  "source_jsonl_sha256": "81d4c9417ab4406e7ed1de579262ab54fe184d3d46e63f9b54716981bbadfdf9",
+  "source_manifest": "data/sources/vascan-2026-08-04.json",
+  "source_retrieved_at": "2026-12-14T17:16:31Z",
+  "taxa_with_assertions": 9197
+}

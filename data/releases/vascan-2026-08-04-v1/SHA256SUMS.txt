@@ -1,0 +1,5 @@
+b300d3bb08a8af0cfd207b628de0f9cd40e156d2eecede2487cf19d8b238f15b  build-report.json
+2ed1eb7c83c6923c82ce673e8e6b65cb1ae3ad8ff39f2edeab2f1e98634c2460  README.md
+1810ddfd63ff426479316a11c5180bcc930263d27d64b86869ba4e08759081b9  release-manifest.json
+e1d46123d10927d07d51fdd086b5a271b50a1d0944439cba95042ccafd4cf03c  vascan-2026-08-04-vernacular-v1.coverage.json
+1cf58c49d8c6f3673749a7a8af04c6cbed9cc8744f23ba5cfbc2f4f13dd8934d  vascan-2026-08-04-vernacular-v1.jsonl.gz

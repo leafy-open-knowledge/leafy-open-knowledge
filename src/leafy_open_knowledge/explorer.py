@@ -103,11 +103,19 @@ def make_handler(
                 vernacular = {"status": "not_configured"}
                 if resolved_vernacular_database is not None:
                     with VernacularDatabase(resolved_vernacular_database) as names:
+                        name_metadata = names.metadata()
                         vernacular = {
                             "status": "ready",
                             "counts": names.counts(),
-                            "evidence_class": "community_contributed",
-                            "review_status": "pending",
+                            "sources": names.sources(),
+                            "evidence_class_counts": name_metadata.get(
+                                "evidence_class_counts",
+                                {name_metadata.get("evidence_class", "unknown"): names.counts()["assertions"]},
+                            ),
+                            "review_status_counts": name_metadata.get(
+                                "review_status_counts",
+                                {name_metadata.get("review_status", "unknown"): names.counts()["assertions"]},
+                            ),
                         }
                 self._send_json(200, {
                     "status": "ok",
@@ -189,9 +197,16 @@ def make_handler(
                 return
             query = params.get("q", [""])[0].strip()
             language_tag = params.get("lang", [""])[0].strip() or None
+            source_provider = params.get("source", [""])[0].strip() or None
             raw_limit = params.get("limit", ["30"])[0]
             if language_tag is not None and not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", language_tag):
                 self._send_json(400, {"error": "Language filter must be a valid BCP 47 language tag."})
+                return
+            if source_provider is not None and (
+                len(source_provider) > 128
+                or any(ord(character) < 32 for character in source_provider)
+            ):
+                self._send_json(400, {"error": "Source filter must contain at most 128 printable characters."})
                 return
             try:
                 limit = int(raw_limit)
@@ -203,13 +218,19 @@ def make_handler(
                 return
             try:
                 with VernacularDatabase(resolved_vernacular_database) as database:
-                    results = database.search_names(query, language_tag=language_tag, limit=limit)
+                    results = database.search_names(
+                        query,
+                        language_tag=language_tag,
+                        source_provider=source_provider,
+                        limit=limit,
+                    )
                 self._send_json(200, {
                     "query": query,
                     "language_tag": language_tag,
+                    "source_provider": source_provider,
                     "count": len(results),
                     "results": results,
-                    "evidence_notice": "Wikidata community-contributed claims; all records remain pending independent review.",
+                    "evidence_notice": "Each result preserves its source, source-scoped taxon identifier, evidence class and review status.",
                 })
             except ValueError as error:
                 self._send_json(400, {"error": str(error)})

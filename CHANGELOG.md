@@ -2,6 +2,15 @@
 
 Notable project changes are recorded here.
 
+## 0.10.0 — 2026-12-14
+
+- Added a checksum-pinned VASCAN v37.17 Darwin Core Archive importer with embedded EML/CC0 validation, deterministic source IDs, exact-duplicate accounting and source-native synonym preservation.
+- Added `source_attested` evidence and source-level dataset scope and preferred-name metadata without promoting records to expert-verified status.
+- Upgraded the vernacular SQLite index to schema v2 with multi-provider source summaries, evidence/review counts, source filtering and source-scoped taxon references; retained read compatibility with v1 indexes.
+- Updated the local explorer to show provider-specific provenance, licence, release, preferred-name state and source-aware evidence labels.
+- Added VASCAN source manifests, reproducibility documentation and regression tests for multi-source search and import safety.
+- Made vernacular validation and coverage reporting stream both plain JSONL and gzip-compressed JSONL without manual decompression.
+
 ## 0.9.0 — 2026-12-14
 
 - Added a schema-validated, atomic SQLite index builder for JSONL and gzip JSONL vernacular assertions; source evidence, language tags, WFO synonym mappings and pending-review status remain intact.

@@ -57,6 +57,43 @@ def assertion(
     }
 
 
+def source_attested_assertion(identifier: str = "vascan:fixture:rose") -> dict:
+    return {
+        "assertion_id": identifier,
+        "taxon_ref": {
+            "provider": "VASCAN",
+            "taxon_id": "9880",
+            "dataset_release": "v37.17",
+            "relation_status": "accepted",
+            "scientific_name_at_source": "Rosa canina",
+        },
+        "name": {"verbatim": "Églantier", "is_preferred": True},
+        "language": {"tag_status": "known", "bcp47": "fr"},
+        "usage_type": "common",
+        "evidence_class": "source_attested",
+        "review_status": "pending",
+        "taxon_match": {
+            "method": "source_native",
+            "confidence": 1.0,
+            "notes": "Native VASCAN core-ID relationship; not a WFO crosswalk.",
+        },
+        "provenance": {
+            "provider": "VASCAN / Canadensys",
+            "dataset": "Database of Vascular Plants of Canada (VASCAN)",
+            "dataset_release": "v37.17",
+            "dataset_scope": ["Canada", "Greenland", "Saint Pierre and Miquelon"],
+            "record_id": "vascan:fixture:9880:rose",
+            "retrieved_at": "2026-12-14T17:16:31Z",
+            "license": "CC0 1.0 Universal",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "source_url": "https://data.canadensys.net/vascan/taxon/9880",
+            "source_citation": "VASCAN source citation for Rosa canina.",
+            "source_references": [{"stated_in": "VASCAN source citation for Rosa canina."}],
+            "attribution": "VASCAN / Canadensys.",
+        },
+    }
+
+
 class VernacularIndexTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
@@ -127,6 +164,35 @@ class VernacularIndexTests(unittest.TestCase):
             languages = {item["language_tag"]: item["assertion_count"] for item in database.languages()}
             self.assertEqual(languages, {"de": 1, "zh": 1, "zh-hans": 1})
             self.assertEqual(database.metadata()["source_provider"], "Wikidata")
+
+    def test_combines_source_scoped_records_without_collapsing_taxon_ids(self) -> None:
+        vascan = source_attested_assertion()
+        self.write_jsonl(self.source, self.records + [vascan])
+        report = self.build()
+        self.assertEqual(report["assertion_count"], 5)
+        self.assertEqual(report["unique_taxon_references"], 4)
+        self.assertEqual(len(report["source_summaries"]), 2)
+        self.assertEqual(report["evidence_class_counts"]["source_attested"], 1)
+        self.assertEqual(report["review_status_counts"]["pending"], 5)
+
+        with VernacularDatabase(self.output) as database:
+            counts = database.counts()
+            self.assertEqual(counts["taxon_references"], 4)
+            self.assertNotIn("wfo_name_usages", counts)
+            results = database.search_names(
+                "Égl",
+                language_tag="fr",
+                source_provider="VASCAN / Canadensys",
+            )
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0]["taxon_provider"], "VASCAN")
+            self.assertEqual(results[0]["taxon_id"], "9880")
+            self.assertEqual(results[0]["is_preferred"], True)
+            self.assertEqual(results[0]["dataset_scope"], [
+                "Canada", "Greenland", "Saint Pierre and Miquelon"
+            ])
+            self.assertEqual(results[0]["evidence_class"], "source_attested")
+            self.assertIn("VASCAN / Canadensys", [item["provider"] for item in database.sources()])
 
     def test_reads_gzip_jsonl(self) -> None:
         compressed = self.root / "names.jsonl.gz"

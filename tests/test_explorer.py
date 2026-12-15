@@ -49,6 +49,40 @@ def _vernacular_assertion() -> dict:
     }
 
 
+
+def _vascan_assertion() -> dict:
+    return {
+        "assertion_id": "vascan:fixture:rose",
+        "taxon_ref": {
+            "provider": "VASCAN",
+            "taxon_id": "9880",
+            "dataset_release": "v37.17",
+            "relation_status": "accepted",
+            "scientific_name_at_source": "Rosa canina",
+        },
+        "name": {"verbatim": "Églantier", "is_preferred": True},
+        "language": {"bcp47": "fr", "tag_status": "known"},
+        "usage_type": "common",
+        "evidence_class": "source_attested",
+        "review_status": "pending",
+        "taxon_match": {"method": "source_native", "confidence": 1.0},
+        "provenance": {
+            "provider": "VASCAN / Canadensys",
+            "dataset": "Database of Vascular Plants of Canada (VASCAN)",
+            "dataset_release": "v37.17",
+            "dataset_scope": ["Canada", "Greenland", "Saint Pierre and Miquelon"],
+            "record_id": "vascan:fixture:9880:rose",
+            "retrieved_at": "2026-12-14T17:16:31Z",
+            "license": "CC0 1.0 Universal",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "source_url": "https://data.canadensys.net/vascan/taxon/9880",
+            "source_citation": "VASCAN source citation for Rosa canina.",
+            "source_references": [{"stated_in": "VASCAN source citation for Rosa canina."}],
+            "attribution": "VASCAN / Canadensys.",
+        },
+    }
+
+
 class ExplorerHttpTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
@@ -60,7 +94,7 @@ class ExplorerHttpTests(unittest.TestCase):
 
         vernacular_jsonl = root / "vernacular.jsonl"
         vernacular_jsonl.write_text(
-            json.dumps(_vernacular_assertion(), ensure_ascii=False) + "\n",
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in (_vernacular_assertion(), _vascan_assertion())),
             encoding="utf-8",
         )
         self.vernacular_database_path = root / "vernacular.sqlite3"
@@ -92,7 +126,9 @@ class ExplorerHttpTests(unittest.TestCase):
         self.assertEqual(payload["counts"]["names"], 6)
         self.assertEqual(payload["counts"]["taxa"], 4)
         self.assertEqual(payload["vernacular"]["status"], "ready")
-        self.assertEqual(payload["vernacular"]["counts"]["assertions"], 1)
+        self.assertEqual(payload["vernacular"]["counts"]["assertions"], 2)
+        self.assertEqual(len(payload["vernacular"]["sources"]), 2)
+        self.assertEqual(payload["vernacular"]["evidence_class_counts"]["source_attested"], 1)
 
     def test_search_preserves_synonym_relation_and_accepted_target(self) -> None:
         status, payload = self.get_json("/api/search?q=" + quote("Rosa m"))
@@ -124,15 +160,35 @@ class ExplorerHttpTests(unittest.TestCase):
         self.assertEqual(result["evidence_class"], "community_contributed")
         self.assertEqual(result["source_provider"], "Wikidata")
         self.assertEqual(result["license_url"], "https://creativecommons.org/publicdomain/zero/1.0/")
-        self.assertIn("pending independent review", payload["evidence_notice"])
+        self.assertIn("preserves its source", payload["evidence_notice"])
         taxon_status, taxon_payload = self.get_json("/api/taxon?id=" + quote(result["taxon_id"]))
         self.assertEqual(taxon_status, 200)
         self.assertEqual(taxon_payload["taxon"]["scientific_name"], "Rosa canina")
 
+    def test_source_filter_keeps_vascan_taxon_ids_source_scoped(self) -> None:
+        status, payload = self.get_json(
+            "/api/vernacular-search?q=%C3%89gl&lang=fr&source=VASCAN%20%2F%20Canadensys"
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["count"], 1)
+        result = payload["results"][0]
+        self.assertEqual(result["name_verbatim"], "Églantier")
+        self.assertEqual(result["taxon_provider"], "VASCAN")
+        self.assertEqual(result["taxon_id"], "9880")
+        self.assertEqual(result["source_provider"], "VASCAN / Canadensys")
+        self.assertEqual(result["relation_status"], "accepted")
+        self.assertTrue(result["is_preferred"])
+        self.assertEqual(result["dataset_scope"], [
+            "Canada", "Greenland", "Saint Pierre and Miquelon"
+        ])
+
     def test_language_filter_endpoint_returns_bcp47_tags(self) -> None:
         status, payload = self.get_json("/api/languages")
         self.assertEqual(status, 200)
-        self.assertEqual(payload["languages"], [{"language_tag": "de", "assertion_count": 1}])
+        self.assertEqual(payload["languages"], [
+            {"language_tag": "de", "assertion_count": 1},
+            {"language_tag": "fr", "assertion_count": 1},
+        ])
 
     def test_invalid_queries_and_identifiers_are_rejected(self) -> None:
         for path in (
@@ -159,6 +215,7 @@ class ExplorerHttpTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertIn("Plant Explorer", html)
             self.assertIn("search-mode", html)
+            self.assertIn("source-filter", html)
             self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
             self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
         for asset in ("/styles.css", "/app.js"):

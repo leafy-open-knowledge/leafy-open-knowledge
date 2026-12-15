@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import gzip
 import hashlib
 import json
 import tempfile
@@ -57,6 +58,17 @@ class VernacularCoverageTests(unittest.TestCase):
             write_vernacular_coverage_report(report, output)
             self.assertEqual(json.loads(output.read_text(encoding="utf-8")), report)
 
+    def test_coverage_builder_reads_gzip_streams(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            compressed = Path(temporary) / "pilot.jsonl.gz"
+            with gzip.open(compressed, "wt", encoding="utf-8", newline="") as handle:
+                with PILOT.open("r", encoding="utf-8") as source:
+                    handle.write(source.read())
+            self.assertEqual(
+                build_vernacular_coverage_report(compressed),
+                build_vernacular_coverage_report(PILOT),
+            )
+
     def test_script_subtags_are_not_inferred_from_language_defaults(self) -> None:
         self.assertEqual(_explicit_script_subtag("zh-hans"), "hans")
         self.assertEqual(_explicit_script_subtag("ms-arab"), "arab")
@@ -90,6 +102,55 @@ class VernacularCoverageTests(unittest.TestCase):
             self.assertEqual(report["metrics"]["assertion_count"], 2)
             self.assertEqual(report["metrics"]["taxa_with_assertions"], 2)
             self.assertEqual(report["metrics"]["multi_mapped_statement_count"], 1)
+
+    def test_multisource_coverage_scopes_taxon_ids_and_statement_counts(self) -> None:
+        wfo = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])
+        vascan = copy.deepcopy(wfo)
+        vascan["assertion_id"] = "vascan:test:shared-id"
+        vascan["taxon_ref"]["provider"] = "VASCAN"
+        vascan["taxon_ref"]["taxon_id"] = wfo["taxon_ref"]["taxon_id"]
+        vascan["taxon_ref"]["dataset_release"] = "v37.17"
+        vascan["evidence_class"] = "source_attested"
+        vascan["review_status"] = "pending"
+        vascan["taxon_match"] = {
+            "method": "source_native",
+            "confidence": 1.0,
+            "notes": "Native VASCAN relationship; no crosswalk is asserted.",
+        }
+        provenance = vascan["provenance"]
+        provenance["provider"] = "VASCAN / Canadensys"
+        provenance["dataset"] = "Database of Vascular Plants of Canada (VASCAN)"
+        provenance["dataset_release"] = "v37.17"
+        provenance["dataset_scope"] = ["Canada", "Greenland", "Saint Pierre and Miquelon"]
+        provenance["license"] = "CC0 1.0 Universal"
+        provenance["license_url"] = "https://creativecommons.org/publicdomain/zero/1.0/"
+        provenance["source_url"] = "https://data.canadensys.net/vascan/taxon/9880"
+        provenance["source_citation"] = "VASCAN source citation."
+        provenance["source_references"] = [{"stated_in": "VASCAN source citation."}]
+        provenance.pop("source_statement_id", None)
+        provenance.pop("source_statement_rank", None)
+        vascan["name"]["is_preferred"] = True
+
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "multi-source.jsonl"
+            source.write_text(
+                json.dumps(wfo, ensure_ascii=False) + "\n"
+                + json.dumps(vascan, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            report = build_vernacular_coverage_report(source)
+            self.assertEqual(report["dataset"], "Multi-source vernacular-name assertions")
+            self.assertEqual(report["metrics"]["assertion_count"], 2)
+            self.assertEqual(report["metrics"]["taxa_with_assertions"], 2)
+            self.assertEqual(report["metrics"]["multi_mapped_statement_count"], 0)
+            self.assertEqual(len(report["taxonomic_backbones"]), 2)
+            self.assertEqual(len(report["source_sets"]), 2)
+            self.assertEqual(report["evidence_class_counts"]["source_attested"], 1)
+            self.assertTrue(any("no cross-provider crosswalk" in item for item in report["limitations"]))
+            taxon_keys = report["taxon_assertion_counts"]
+            self.assertEqual(len(taxon_keys), 2)
+            self.assertTrue(any(key.startswith("VASCAN|v37.17|") for key in taxon_keys))
+            self.assertTrue(any(key.startswith("World Flora Online|") for key in taxon_keys))
 
     def test_duplicate_statement_to_taxon_mapping_is_rejected(self) -> None:
         first = json.loads(PILOT.read_text(encoding="utf-8").splitlines()[0])

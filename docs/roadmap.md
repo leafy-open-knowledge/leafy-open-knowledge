@@ -10,7 +10,7 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 - [x] Report orphaned and unresolved source relationships without inventing repairs.
 - [x] Add CLI search and taxonomic path queries.
 - [x] Deliver a first no-code local web explorer for scientific-name search, taxonomic paths and source-listed synonyms.
-- [ ] Extend the explorer with reviewed vernacular-name search, language/region filters and source-level evidence views.
+- [x] Extend the explorer with source-aware common-name search, exact BCP 47 language/source filters and source-level evidence views; imported records remain visibly pending review.
 - [ ] Publish a signed release with wheel, checksums and machine-readable build report.
 - [ ] Add independent botanical review of a stratified sample of imported records.
 
@@ -20,9 +20,13 @@ This roadmap prioritizes trust, reproducibility and real reuse over raw row coun
 - [x] Implement a reproducible Wikidata P1843 importer linked by WFO P7715 identifiers, preserving language tags, statement IDs, references and WFO synonym-to-accepted mappings.
 - [x] Complete a rate-limit-compliant Wikidata P1843 harvest across all 1,663,770 WFO 2026-06 name-usage identifiers; validate the JSONL and coverage reports locally.
 - [x] Publish the compressed immutable source snapshot, completion manifest, schema and validated coverage reports as a versioned data release.
+- [x] Add a distinct `source_attested` evidence class for traceable institutional source records that have not yet passed Leafy's independent review.
+- [x] Implement and pin the VASCAN v37.17 CC0 checklist adapter, preserving its own taxon IDs, English/French names, preferred-name flags, source citations and native synonym targets.
+- [x] Upgrade the vernacular index and explorer to support multiple source providers without collapsing their taxon identifiers or evidence classes.
 - [ ] Add a separate discovery-only layer for Wikidata labels and aliases; never count them as attested vernacular names by default.
-- [ ] Implement GBIF ChecklistBank ingestion only for individually reviewed source datasets and licences.
-- [ ] Add national/regional floras with compatible licences and explicit source metadata.
+- [x] Admit VASCAN v37.17 from GBIF ChecklistBank after verifying its individual CC0 licence and pinning the archive checksum.
+- [ ] Add further GBIF ChecklistBank datasets only after individually reviewing their licences and provenance.
+- [ ] Add more national/regional floras with compatible licences and explicit source metadata.
 - [x] Generate and validate language/script and taxonomy-aware coverage reports for the full pinned WFO identifier scope; expose source bias and missingness without inferring absent data.
 - [ ] Establish expert review and community contribution workflows.
 - [ ] Publish a first audited multilingual release; do not count generated translations as attested names.
@@ -110,12 +114,12 @@ Define a small provider-adapter interface and source manifest so every new check
 
 ### Proposed order
 
-1. Package the completed full-scope harvest with a reproducible manifest, checksums and validation evidence; verify it from a clean environment.
-2. Publish the immutable source snapshot and coverage atlas as a versioned data release.
-3. Extend the first no-code plant explorer with the separately validated vernacular corpus, common-name search, language/region filters and visible evidence status.
-4. Add discovery-only Wikidata labels/aliases and then ingest additional GBIF ChecklistBank or regional sources only after per-dataset licence review.
-5. Build the Taxonomy Diff Observatory and run the 100-name cross-backbone graph pilot.
-6. Establish expert/community review and a public correction workflow before promoting any names to verified status.
+1. Keep the published full-scope Wikidata release reproducible and monitor its source/API assumptions.
+2. Publish the VASCAN vernacular JSONL as a separate immutable CC0 data release with checksums and a build report.
+3. Validate the combined WFO + Wikidata + VASCAN explorer end-to-end on real records and document source filters, evidence labels and source-specific IDs.
+4. Add another regional checklist only after individual licence/provenance review; compare source coverage and bias rather than merely adding volume.
+5. Build the 100-name cross-backbone graph pilot with manually adjudicated matches, conflicts and unresolved cases.
+6. Establish expert/community review and a public correction workflow before promoting any names to `attested` or `expert_verified`.
 7. Publish an independently reviewed name-resolution benchmark and track real downstream integrations.
 
 These directions are research proposals, not claims about existing functionality or promised results.

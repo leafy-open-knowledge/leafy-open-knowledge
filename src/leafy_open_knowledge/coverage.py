@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from leafy_open_knowledge.validator import (
+    open_vernacular_jsonl,
     validate_vernacular_coverage_report,
     validate_vernacular_jsonl_file,
 )
@@ -79,7 +80,7 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     primary_languages: Counter[str] = Counter()
     explicit_scripts: Counter[str] = Counter()
     explicit_regions: Counter[str] = Counter()
-    taxa: Counter[str] = Counter()
+    taxa: Counter[tuple[str, str, str]] = Counter()
     evidence_classes: Counter[str] = Counter()
     review_statuses: Counter[str] = Counter()
     statement_ids: Counter[str] = Counter()
@@ -89,10 +90,10 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     assertions_with_references = 0
     non_ascii_assertions = 0
     retrieved_at: set[str] = set()
-    source_sets: set[tuple[str, str, str, str]] = set()
+    source_sets: set[tuple[str, str, str, str, str]] = set()
     backbones: set[tuple[str, str]] = set()
 
-    with file_path.open("r", encoding="utf-8") as handle:
+    with open_vernacular_jsonl(file_path) as handle:
         for line in handle:
             if not line.strip():
                 continue
@@ -110,7 +111,12 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
                 explicit_regions[region] += 1
 
             taxon_ref = record["taxon_ref"]
-            taxa[taxon_ref["taxon_id"]] += 1
+            taxon_key = (
+                taxon_ref["provider"],
+                taxon_ref["dataset_release"],
+                taxon_ref["taxon_id"],
+            )
+            taxa[taxon_key] += 1
             backbones.add((taxon_ref["provider"], taxon_ref["dataset_release"]))
             evidence_classes[record["evidence_class"]] += 1
             review_statuses[record["review_status"]] += 1
@@ -119,11 +125,14 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
                 non_ascii_assertions += 1
 
             provenance = record["provenance"]
-            statement_ids[provenance["source_statement_id"]] += 1
+            statement_id = provenance.get("source_statement_id")
+            if isinstance(statement_id, str) and statement_id:
+                statement_ids[statement_id] += 1
             retrieved_at.add(provenance["retrieved_at"])
             source_sets.add((
                 provenance["provider"],
                 provenance["dataset"],
+                provenance.get("dataset_release", ""),
                 provenance["license"],
                 provenance["license_url"],
             ))
@@ -143,16 +152,22 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
     # The streaming validator rejects duplicate assertion and statement IDs.
     report = {
         "report_schema_version": REPORT_SCHEMA_VERSION,
-        "dataset": "Wikidata P1843 vernacular-name assertions",
+        "dataset": (
+            "Wikidata P1843 vernacular-name assertions"
+            if len(source_sets) == 1 and next(iter(source_sets))[0] == "Wikidata"
+            else "Multi-source vernacular-name assertions" if len(source_sets) > 1
+            else f"{next(iter(source_sets))[0]} vernacular-name assertions"
+        ),
         "retrieved_at": sorted(retrieved_at),
         "source_sets": [
             {
                 "provider": provider,
                 "dataset": dataset,
+                **({"dataset_release": dataset_release} if dataset_release and provider != "Wikidata" else {}),
                 "license": license_name,
                 "license_url": license_url,
             }
-            for provider, dataset, license_name, license_url in sorted(source_sets)
+            for provider, dataset, dataset_release, license_name, license_url in sorted(source_sets)
         ],
         "taxonomic_backbones": [
             {"provider": provider, "dataset_release": release}
@@ -177,10 +192,21 @@ def build_vernacular_coverage_report(path: str | Path) -> dict[str, Any]:
         "primary_language_counts": dict(sorted(primary_languages.items())),
         "explicit_script_subtag_counts": dict(sorted(explicit_scripts.items())),
         "explicit_region_subtag_counts": dict(sorted(explicit_regions.items())),
-        "taxon_assertion_counts": dict(sorted(taxa.items())),
+        "taxon_assertion_counts": {
+            (
+                taxon_id if len(source_sets) == 1
+                else f"{provider}|{release}|{taxon_id}"
+            ): count
+            for (provider, release, taxon_id), count in sorted(taxa.items())
+        },
         "evidence_class_counts": dict(sorted(evidence_classes.items())),
         "review_status_counts": dict(sorted(review_statuses.items())),
-        "limitations": COVERAGE_LIMITATIONS.copy(),
+        "limitations": COVERAGE_LIMITATIONS.copy() + (
+            [
+                "Unique reference-node counts include only source-provided node identifiers; citation strings and URLs without node IDs are not counted as nodes.",
+                "Taxon identifiers are counted within their provider and dataset release; no cross-provider crosswalk is inferred.",
+            ] if len(source_sets) > 1 or any(item[0] != "Wikidata" for item in source_sets) else []
+        ),
     }
     errors = validate_vernacular_coverage_report(report)
     if errors:

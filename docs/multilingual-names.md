@@ -8,6 +8,7 @@ The goal is broad language coverage, including languages whose names are written
 
 ## Evidence classes
 
+- `source_attested`: explicitly published in a traceable source dataset, with source identity and licence preserved, but not yet independently reviewed by Leafy.
 - `attested`: explicitly present in a traceable source and independently reviewed under this project's review policy.
 - `expert_verified`: reviewed by an accountable botanical or language expert, with review evidence.
 - `community_contributed`: a community-maintained claim that has not yet passed this project's independent review.
@@ -15,6 +16,8 @@ The goal is broad language coverage, including languages whose names are written
 - `machine_translated`: discovery hint only, never an attested vernacular name.
 
 Wikidata imports are classified as `community_contributed` and `pending`, even when the Wikidata statement has a reference. A reference is retained as evidence for later review; it does not mean Leafy has independently verified the name.
+
+VASCAN imports are classified as `source_attested` and `pending`: the name is present in an institutional checklist with source-level provenance, but Leafy has not independently reviewed each assertion. This category is distinct from community-maintained claims and from Leafy-reviewed `attested` records.
 
 Only `attested` and `expert_verified` records are eligible for default display as established vernacular names.
 
@@ -62,6 +65,23 @@ Validated local coverage reports record:
 The largest tag counts include `zh` (81,555), `zh-hans` (73,359) and `en` (46,808). These counts demonstrate substantial source imbalance; tag variants are not counts of distinct language communities. The harvest covers the complete WFO identifier universe, but Wikidata's community-maintained claims remain incomplete, source-biased and unverified by this project. Every imported assertion remains `community_contributed` and `pending`. A missing claim is not evidence that a language or community lacks a plant name.
 
 The compressed full-harvest JSONL, completion manifest, immutable snapshot metadata, schema and both validated coverage reports are packaged in [`data/releases/wikidata-p1843-wfo-2026-06-full-v1/`](../data/releases/wikidata-p1843-wfo-2026-06-full-v1/). The release manifest and `SHA256SUMS.txt` provide file-level integrity checks. The uncompressed source JSONL and WFO SQLite database remain outside Git; the committed gzip archive is the public data artifact. Every assertion remains community-contributed and pending independent review.
+
+### VASCAN regional checklist import
+
+The VASCAN v37.17 Darwin Core Archive is pinned by dataset key, DOI, release date, licence evidence and SHA-256 in [`data/sources/vascan-2026-08-04.json`](../data/sources/vascan-2026-08-04.json). It contributes 32,976 unique English/French vernacular assertions across 9,197 source taxon identifiers after one exact duplicate extension row is counted and skipped. The archive is CC0 1.0; it is regional and is not a replacement for WFO.
+
+Reproduce the source-preserving JSONL export after downloading the exact archive to a data directory outside the repository:
+
+```powershell
+leafy-ok vascan import-vernacular `
+  --archive E:\Leafy-Open-Knowledge-Data\sources\vascan\2026-08-04\dwca-vascan-v37.17.zip `
+  --manifest data\sources\vascan-2026-08-04.json `
+  --output E:\Leafy-Open-Knowledge-Data\exports\vascan-2026-08-04-vernacular-v1.jsonl
+```
+
+The importer verifies the archive checksum, embedded EML title/date/CC0 declaration, Darwin Core layout, core links, source counts and every output assertion against the schema. It refuses to overwrite an existing output. VASCAN numeric identifiers remain VASCAN identifiers; native synonym targets are preserved in that same source release and are not represented as WFO crosswalks. The source's dataset-level geographic scope is not copied into per-name usage locations. Every imported assertion remains `source_attested` and `pending` Leafy review.
+
+The local explorer's source-aware index can combine this JSONL with the Wikidata corpus while preserving source provider, dataset, release, licence, preferred-name flag, evidence class, review status and source-scoped taxon IDs. A source filter keeps providers separate; no cross-provider taxonomic merge is implied.
 
 ### Reproduce an import
 

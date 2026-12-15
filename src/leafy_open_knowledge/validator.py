@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from importlib.resources import files
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from jsonschema import Draft202012Validator, FormatChecker
+
+
+def open_vernacular_jsonl(path: str | Path) -> TextIO:
+    """Open UTF-8 vernacular JSONL, transparently supporting gzip by suffix."""
+    file_path = Path(path)
+    if file_path.suffix.lower() == ".gz":
+        return gzip.open(file_path, "rt", encoding="utf-8", newline="")
+    return file_path.open("r", encoding="utf-8", newline="")
 
 
 def schema_path() -> Path:
@@ -180,7 +189,7 @@ def validate_vernacular_jsonl_file(path: str | Path) -> list[str]:
         load_vernacular_name_schema(), format_checker=FormatChecker()
     )
     try:
-        with file_path.open("r", encoding="utf-8") as handle:
+        with open_vernacular_jsonl(file_path) as handle:
             for line_number, line in enumerate(handle, start=1):
                 if not line.strip():
                     continue

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import gzip
 import json
 import tempfile
 import unittest
@@ -127,6 +128,15 @@ class ValidatorTests(unittest.TestCase):
             ) as load_schema_mock:
                 self.assertEqual(validate_vernacular_jsonl_file(path), [])
                 load_schema_mock.assert_called_once()
+
+    def test_jsonl_validator_reads_gzip_streams(self) -> None:
+        pilot = ROOT / "data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl"
+        rows = pilot.read_text(encoding="utf-8").splitlines()[:2]
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "two-assertions.jsonl.gz"
+            with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+                handle.write("\n".join(rows) + "\n")
+            self.assertEqual(validate_vernacular_jsonl_file(path), [])
 
     def test_pinned_taxon_corpus_is_valid(self) -> None:
         self.assertEqual(validate_taxon_corpus_file(TAXON_CORPUS), [])

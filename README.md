@@ -23,7 +23,7 @@ Leafy Open Knowledge provides:
 
 ## Project status
 
-**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned, and the WFO 2026-06 SQLite backbone is reproducible and queryable. A full Wikidata P1843 harvest has now traversed all 1,663,770 WFO name-usage identifiers, yielding 278,174 community-contributed assertions across 354 BCP 47 tags (including script and region variants); 100,613 WFO name usages have at least one assertion. The full harvest is packaged as a versioned CC0 data release in `data/releases/wikidata-p1843-wfo-2026-06-full-v1/`; all assertions remain community-contributed and pending independent review. Independent expert review, broader licensed-source ingestion and representative global language coverage remain incomplete. This is not yet a comprehensive or expert-validated multilingual plant-name dataset.
+**Early-stage open data tooling and specification.** The observation and taxon schemas are versioned, and the WFO 2026-06 SQLite backbone is reproducible and queryable. A full Wikidata P1843 harvest has traversed all 1,663,770 WFO name-usage identifiers, yielding 278,174 community-contributed assertions across 354 BCP 47 tags; 100,613 WFO name usages have at least one assertion. A second, independently licensed source adapter now imports 32,976 VASCAN English/French assertions across 9,197 source taxon IDs under CC0 1.0. VASCAN identifiers remain separate from WFO identifiers, and its records are marked `source_attested` and pending Leafy review. The Wikidata harvest is packaged in `data/releases/wikidata-p1843-wfo-2026-06-full-v1/`; the VASCAN source manifest and reproducible importer are in `data/sources/`. Independent expert review, broader source coverage and representative global language coverage remain incomplete. This is not yet a comprehensive or expert-validated multilingual plant-name dataset.
 
 ## Quick start
 
@@ -87,21 +87,42 @@ with TaxonomyDatabase(database_path) as plants:
         print(plants.get_taxonomy_path(taxon["taxon_id"]))
 ```
 
-The explorer opens both databases in read-only mode. Scientific names use prefix search; common names use a separate SQLite index built from the published Wikidata P1843 corpus. Common-name assertions remain community-contributed and pending review; this is not a fuzzy spelling resolver.
+The explorer opens both databases in read-only mode. Scientific names use prefix search; common names use a separate source-aware SQLite index that can combine Wikidata and VASCAN records. It preserves provider, dataset release, licence, source-scoped taxon IDs, preferred-name flags, evidence classes and review status. Language and source filters are available; no cross-provider taxonomic merge is implied.
 
 ### Browse plants without writing code
 
-Build the common-name index from the published compressed corpus, then start the explorer:
+Build a source-aware common-name index from the two published source releases, then start the explorer:
 
 ```powershell
-leafy-ok vernacular-index build --input data/releases/wikidata-p1843-wfo-2026-06-full-v1/wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.gz --output "$HOME\Leafy-Open-Knowledge-Data\build\wikidata-p1843-wfo-2026-06.sqlite3"
+$Data = Join-Path $HOME "Leafy-Open-Knowledge-Data"
+$Combined = Join-Path $Data "exports\vernacular-multisource-v1.jsonl.gz"
+$Index = Join-Path $Data "build\vernacular-multisource-v1.sqlite3"
+New-Item -ItemType Directory -Force -Path (Split-Path $Combined),(Split-Path $Index) | Out-Null
 
-leafy-ok wfo explore --database "$HOME\Leafy-Open-Knowledge-Data\build\wfo-2026-06.sqlite3" --vernacular-database "$HOME\Leafy-Open-Knowledge-Data\build\wikidata-p1843-wfo-2026-06.sqlite3"
+@'
+import gzip, shutil
+from pathlib import Path
+sources = [
+    Path("data/releases/wikidata-p1843-wfo-2026-06-full-v1/wikidata-p1843-wfo-2026-06-full-harvest-v2.jsonl.gz"),
+    Path("data/releases/vascan-2026-08-04-v1/vascan-2026-08-04-vernacular-v1.jsonl.gz"),
+]
+combined = Path("E:/Leafy-Open-Knowledge-Data/exports/vernacular-multisource-v1.jsonl.gz")
+if combined.exists():
+    raise SystemExit(f"Refusing to overwrite {combined}")
+with combined.open("wb") as raw_output:
+    with gzip.GzipFile(filename="", mode="wb", fileobj=raw_output, mtime=0) as output:
+        for source_path in sources:
+            with gzip.open(source_path, "rb") as source:
+                shutil.copyfileobj(source, output)
+'@ | python -
+
+leafy-ok vernacular-index build --input $Combined --output $Index
+leafy-ok wfo explore --database (Join-Path $Data "build\wfo-2026-06.sqlite3") --vernacular-database $Index
 ```
 
-Then open http://127.0.0.1:8765. The explorer offers scientific-name search, common-name prefix search, exact BCP 47 language filters, taxonomic paths and source evidence. It runs locally, opens both databases read-only, binds to loopback and needs no JavaScript build tools or external service. See [the plant explorer guide](docs/plant-explorer.md).
+Then open http://127.0.0.1:8765. Search common names, filter by exact BCP 47 language tag or source provider, and inspect each record's source citation, licence, source-scoped taxon ID, preferred-name status and review state. WFO scientific-name search remains separate. The explorer runs locally, opens both databases read-only, binds to loopback and needs no JavaScript build tools or external service. See [the plant explorer guide](docs/plant-explorer.md).
 
-Common-name results are visibly marked as community-contributed and pending independent review; a source reference is not presented as expert verification.
+Wikidata records remain `community_contributed` and pending review; VASCAN records remain `source_attested` and pending review. Neither class is promoted to expert-verified status automatically. To reproduce the VASCAN release from its raw archive instead of using the published artifact, see [the multilingual data guide](docs/multilingual-names.md).
 
 ## WFO taxonomic backbone
 
@@ -122,9 +143,9 @@ See [the WFO backbone guide](docs/wfo-backbone.md) for reproduction instructions
 
 ## Multilingual names
 
-The project defines a provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. The Wikidata importer links P1843 taxon common-name statements to WFO identifiers (P7715), preserves original language tags, non-Latin scripts, statement IDs and available references, and keeps imported claims pending independent review. It defaults to the new WDQS v2 endpoint; the legacy v1 endpoint is available only through the explicit `LEAFY_WDQS_ENDPOINT=v1` transition setting. WFO synonym identifiers remain linked to their accepted WFO target rather than being silently normalized; WFO name usages without a current accepted/synonym relationship remain explicitly unresolved.
+The project defines a provenance-aware schema for common, folk, regional, Indigenous, trade and historical names. The Wikidata importer links P1843 taxon common-name statements to WFO identifiers (P7715), preserves original language tags, non-Latin scripts, statement IDs and available references, and keeps imported claims pending independent review. The VASCAN adapter preserves its own taxon IDs, English/French names, preferred-name flags, source citations and CC0 release metadata; it never treats those IDs as WFO identifiers. It defaults to the new WDQS v2 endpoint; the legacy v1 endpoint is available only through the explicit `LEAFY_WDQS_ENDPOINT=v1` transition setting. WFO synonym identifiers remain linked to their accepted WFO target rather than being silently normalized; WFO name usages without a current accepted/synonym relationship remain explicitly unresolved.
 
-A live WDQS v2 throughput pilot queried 500 accepted WFO name identifiers and retrieved 715 assertions across 98 taxa, 87 distinct BCP 47 tags (79 primary language subtags), and 650 assertions with at least one source reference; the JSONL passed validation. The pinned sample is available at [the pilot JSONL](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl), with its [machine-readable coverage report](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json). Reproduce the report with `leafy-ok coverage-vernacular`. This deterministic pilot is not a full harvest or a globally representative sample. Independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. Machine translations are never treated as attested plant names.
+A live WDQS v2 throughput pilot queried 500 accepted WFO name identifiers and retrieved 715 assertions across 98 taxa, 87 distinct BCP 47 tags (79 primary language subtags), and 650 assertions with at least one source reference; the JSONL passed validation. The pinned sample is available at [the pilot JSONL](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.jsonl), with its [machine-readable coverage report](data/vernacular/wikidata-p1843-wfo-2026-06-500-id-pilot.coverage.json). Reproduce the report with `leafy-ok coverage-vernacular`. This deterministic pilot is not a full harvest or a globally representative sample. Independent language review and broad source coverage have not yet been completed. Wikidata labels and aliases are kept separate from attested vernacular-name claims. Additional GBIF vernacular names will only be imported from individually reviewed checklist datasets with compatible licences. VASCAN is the first admitted GBIF checklist source. Machine translations are never treated as attested plant names.
 
 See [the multilingual names policy](docs/multilingual-names.md), including the taxonomy-aware coverage atlas and its reproducible CLI workflow.
 
@@ -133,6 +154,8 @@ See [the multilingual names policy](docs/multilingual-names.md), including the t
 - `schemas/v1/`: versioned JSON Schemas.
 - `data/taxa/`: small, pinned, attributed reference snapshots.
 - `data/vernacular/`: a pinned CC0 multilingual pilot and reproducible coverage report.
+- `data/sources/`: machine-readable source manifests and licence evidence.
+- `data/releases/`: immutable, versioned data releases.
 - `examples/`: fictional illustrative records.
 - `src/leafy_open_knowledge/`: Python validation, import, query/index helpers and the packaged local web explorer.
 - `scripts/`: reproducible source snapshot refresh tools.

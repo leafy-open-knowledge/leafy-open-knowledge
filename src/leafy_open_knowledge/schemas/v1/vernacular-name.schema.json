@@ -35,7 +35,7 @@
           "minLength": 1
         },
         "taxon_id": {
-          "description": "The WFO name-usage identifier matched through the source crosswalk; it may identify an accepted name or a synonym.",
+          "description": "The taxon identifier in the named provider and dataset release. It is never assumed to be globally unique or interchangeable with another provider identifier.",
           "type": "string",
           "minLength": 1
         },
@@ -54,6 +54,7 @@
           ]
         },
         "accepted_taxon_id": {
+          "description": "The accepted taxon identifier in the same provider and dataset release as taxon_id.",
           "type": "string"
         }
       },
@@ -90,6 +91,10 @@
         },
         "normalized_search_form": {
           "type": "string"
+        },
+        "is_preferred": {
+          "description": "Whether the source explicitly marks this vernacular form as preferred.",
+          "type": "boolean"
         },
         "transliteration": {
           "type": "string"
@@ -169,6 +174,7 @@
     },
     "evidence_class": {
       "enum": [
+        "source_attested",
         "attested",
         "expert_verified",
         "community_contributed",
@@ -248,6 +254,12 @@
         },
         "dataset_release": {
           "type": "string"
+        },
+        "dataset_scope": {
+          "description": "Geographic or thematic scope declared by the source dataset; not necessarily the usage location of each assertion.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
         },
         "record_id": {
           "type": "string",

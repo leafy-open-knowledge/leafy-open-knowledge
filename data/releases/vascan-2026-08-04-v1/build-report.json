@@ -1,0 +1,23 @@
+{
+  "assertion_count": 32976,
+  "assertions_with_per_name_citations": 32791,
+  "attribution": "Brouillet L (2026). Database of Vascular Plants of Canada (VASCAN). Version 37.17. Université de Montréal Biodiversity Centre. Checklist dataset https://doi.org/10.5886/zw3aqw.",
+  "duplicate_rows_skipped": 1,
+  "evidence_class": "source_attested",
+  "language_tags": [
+    "en",
+    "fr"
+  ],
+  "nonpreferred_name_assertions": 16228,
+  "preferred_name_assertions": 16748,
+  "review_status": "pending",
+  "source_archive_sha256": "b613ddda9e790cd7698760546f044420fc98d59be77bd50f0465242601515334",
+  "source_dataset_key": "3f8a1297-3259-4700-91fc-acc4170b27ce",
+  "source_eml_sha256": "5c9aec76c66fcf87d4d98cd7ca63ab90c35dc4466301377d0e3aa205bdc45107",
+  "source_jsonl_sha256": "81d4c9417ab4406e7ed1de579262ab54fe184d3d46e63f9b54716981bbadfdf9",
+  "source_provider": "VASCAN / Canadensys",
+  "source_release": "v37.17",
+  "status": "built_and_validated",
+  "taxa_with_vernacular": 9197,
+  "validation": "all assertions passed the packaged v1 vernacular-name schema; coverage report passed its packaged schema"
+}

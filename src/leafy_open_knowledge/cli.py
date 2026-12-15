@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zipfile
 from pathlib import Path
 from typing import Sequence
 
@@ -28,6 +29,7 @@ from leafy_open_knowledge.validator import (
 )
 from leafy_open_knowledge.wfo import build_wfo_database, download_wfo_archive
 from leafy_open_knowledge.wikidata import import_wikidata_vernacular_names
+from leafy_open_knowledge.vascan import import_vascan_vernacular
 
 
 def _print_json(value: object) -> None:
@@ -92,6 +94,21 @@ def _build_parser() -> argparse.ArgumentParser:
         help="validate a machine-readable taxonomy-aware vernacular coverage report",
     )
     taxonomy_coverage_validation.add_argument("path", help="path to a taxonomy-aware coverage report JSON file")
+
+    vascan = subparsers.add_parser("vascan", help="import source-preserving VASCAN checklist data")
+    vascan_actions = vascan.add_subparsers(dest="vascan_command", required=True)
+    vascan_import = vascan_actions.add_parser(
+        "import-vernacular",
+        help="convert a checksum-pinned VASCAN Darwin Core Archive into validated vernacular JSONL",
+    )
+    vascan_import.add_argument("--archive", required=True, help="pinned VASCAN Darwin Core Archive ZIP")
+    vascan_import.add_argument(
+        "--manifest",
+        default="data/sources/vascan-2026-08-04.json",
+        help="source manifest with dataset identity, licence and expected checksum",
+    )
+    vascan_import.add_argument("--output", required=True, help="new JSONL output path; existing files are never overwritten")
+    vascan_import.add_argument("--retrieved-at", help="optional ISO 8601 retrieval timestamp for reproducible builds")
 
     wikidata = subparsers.add_parser("wikidata", help="import multilingual Wikidata botanical names")
     wikidata_actions = wikidata.add_subparsers(dest="wikidata_command", required=True)
@@ -247,6 +264,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (OSError, ValueError) as error:
             print(f"ERROR: {error}", file=sys.stderr)
             return 1
+        return 0
+
+    if args.command == "vascan" and args.vascan_command == "import-vernacular":
+        try:
+            report = import_vascan_vernacular(
+                args.archive,
+                args.manifest,
+                args.output,
+                retrieved_at=args.retrieved_at,
+            )
+        except (OSError, ValueError, zipfile.BadZipFile) as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        _print_json(report)
         return 0
 
     if args.command == "wikidata" and args.wikidata_command == "vernacular":

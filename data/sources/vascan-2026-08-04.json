@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "provider": "VASCAN",
+  "title": "Database of Vascular Plants of Canada (VASCAN)",
+  "dataset_key": "3f8a1297-3259-4700-91fc-acc4170b27ce",
+  "doi": "10.5886/zw3aqw",
+  "dataset_version": "v37.17",
+  "published_at": "2026-08-04",
+  "archive_url": "https://data.canadensys.net/ipt/archive.do?r=vascan",
+  "archive_filename": "dwca-vascan-v37.17.zip",
+  "archive_sha256": "b613ddda9e790cd7698760546f044420fc98d59be77bd50f0465242601515334",
+  "eml_url": "https://api.gbif.org/v1/dataset/3f8a1297-3259-4700-91fc-acc4170b27ce/document",
+  "eml_sha256": "5c9aec76c66fcf87d4d98cd7ca63ab90c35dc4466301377d0e3aa205bdc45107",
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license_evidence": "The embedded EML intellectualRights statement dedicates the dataset to the Public Domain (CC0 1.0); GBIF registry metadata also declares the CC0 1.0 legal code.",
+  "attribution": "Brouillet L (2026). Database of Vascular Plants of Canada (VASCAN). Version 37.17. Université de Montréal Biodiversity Centre. Checklist dataset https://doi.org/10.5886/zw3aqw.",
+  "citation": "Brouillet L (2026). Database of Vascular Plants of Canada (VASCAN). Version 37.17. Université de Montréal Biodiversity Centre. Checklist dataset https://doi.org/10.5886/zw3aqw.",
+  "dataset_scope": [
+    "Canada",
+    "Greenland",
+    "Saint Pierre and Miquelon"
+  ],
+  "source_url_template": "https://data.canadensys.net/vascan/taxon/{taxon_id}",
+  "expected_counts": {
+    "taxon_records": 33755,
+    "vernacular_rows": 32977,
+    "exact_duplicate_vernacular_rows": 1,
+    "unique_assertions": 32976,
+    "taxa_with_vernacular": 9197,
+    "distribution_rows": 30417
+  },
+  "notes": [
+    "VASCAN is a regional vascular-plant checklist, not a global taxonomy.",
+    "Its source-scoped numeric taxon identifiers must not be interpreted as WFO identifiers.",
+    "The vernacular extension supplies English and French language codes and a source-provided preferred-name flag.",
+    "The dataset scope is declared at checklist level; it is not evidence that every vernacular name is used throughout every listed region.",
+    "One exact duplicate vernacular extension row is present for taxonID 9880; the importer skips and reports it rather than silently counting it twice.",
+    "Imported assertions are source-attested and remain pending Leafy review; they are not promoted to expert-verified status."
+  ]
+}

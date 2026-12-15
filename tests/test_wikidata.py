@@ -82,7 +82,7 @@ class WikidataImportTests(unittest.TestCase):
         self.assertEqual(result, {"results": {"bindings": []}})
         self.assertEqual(captured[0][0], WDQS_ENDPOINTS["v2"])
         self.assertEqual(captured[0][1], "POST")
-        self.assertIn("Leafy-Open-Knowledge/0.9.0", captured[0][2]["User-agent"])
+        self.assertIn("Leafy-Open-Knowledge/0.10.0", captured[0][2]["User-agent"])
         self.assertEqual(parse_qs(captured[0][4].decode("utf-8"))["timeout"], ["50s"])
 
         with patch.dict(os.environ, {"LEAFY_WDQS_ENDPOINT": "v1"}):

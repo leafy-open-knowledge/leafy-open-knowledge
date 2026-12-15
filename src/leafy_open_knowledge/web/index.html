@@ -39,6 +39,10 @@
           <select id="language-filter" class="language-filter" hidden disabled>
             <option value="">All languages</option>
           </select>
+          <label for="source-filter" id="source-filter-label" hidden>Source</label>
+          <select id="source-filter" class="language-filter" hidden disabled>
+            <option value="">All sources</option>
+          </select>
           <p id="search-hint" class="search-hint">Scientific-name prefix search · Accepted names, synonyms and unresolved names</p>
         </div>
       </div>
@@ -52,7 +56,7 @@
       <div><strong id="stat-taxa">—</strong><span>accepted taxon concepts</span></div>
       <div><strong id="stat-names">—</strong><span>scientific name usages</span></div>
       <div><strong id="stat-synonyms">—</strong><span>synonym usages</span></div>
-      <div class="stats-source"><span id="stat-release">WFO release —</span><span id="stat-license">Source licence pending</span><span id="stat-vernacular">Vernacular claims —</span></div>
+      <div class="stats-source"><span id="stat-release">WFO release —</span><span id="stat-license">Source licence pending</span><span id="stat-vernacular">Common-name assertions —</span></div>
     </section>
     <section class="workspace" aria-label="Plant search and details">
       <div class="results-column">
@@ -79,7 +83,7 @@
           <div class="detail-flower" aria-hidden="true">❋</div>
           <p class="eyebrow">Go deeper</p>
           <h2>Every name has a story.</h2>
-          <p>Select a result to see its taxonomic path, source-listed synonyms and stable WFO identifier.</p>
+          <p>Select a result to inspect its classification, source-specific identifiers, synonyms and evidence.</p>
           <div class="trust-note"><strong>Evidence before certainty.</strong><span>Taxonomic status is always shown in the context of its named source and release.</span></div>
         </div>
       </aside>
@@ -91,7 +95,7 @@
     </section>
     <section class="scope-note">
       <strong>What this first explorer does — and does not do</strong>
-      <p>Scientific-name search uses the World Flora Online Plant List. Common-name search uses a separate Wikidata assertion index; every claim is clearly marked community-contributed and pending independent review. Language tags are preserved, not inferred. Plant photographs and identification are not yet integrated. WFO status is source-specific, not a universal verdict.</p>
+      <p>Scientific-name search uses the World Flora Online Plant List. Common-name search can combine independently maintained datasets such as Wikidata and VASCAN. Every result keeps its source, release, taxon identifier, licence and evidence status. Source-attested records and community claims remain distinct and pending Leafy review; language tags are preserved, not inferred. Plant photographs and identification are not yet integrated. A source-specific accepted name is not a universal verdict.</p>
       <a href="https://github.com/leafy-open-knowledge/leafy-open-knowledge" target="_blank" rel="noopener noreferrer">Explore the open-source project ↗</a>
     </section>
   </main>
