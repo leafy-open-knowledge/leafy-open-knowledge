@@ -1,0 +1,60 @@
+{
+  "release_id": "vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1",
+  "release_schema_version": 1,
+  "release_type": "regional_three_source_candidate_pilot",
+  "status": "pending_manual_review",
+  "candidate_record_count": 100,
+  "automatic_crosswalk_count": 0,
+  "retrieved_at": "2026-12-15T09:16:23Z",
+  "sources": {
+    "vascan": {
+      "provider": "VASCAN / Canadensys",
+      "release": "v37.17",
+      "dataset_key": "3f8a1297-3259-4700-91fc-acc4170b27ce",
+      "doi": "10.5886/zw3aqw",
+      "license": "CC0 1.0 Universal",
+      "archive_sha256": "b613ddda9e790cd7698760546f044420fc98d59be77bd50f0465242601515334",
+      "geographic_scope": [
+        "Canada",
+        "Greenland",
+        "Saint Pierre and Miquelon"
+      ]
+    },
+    "wfo": {
+      "provider": "World Flora Online",
+      "release": "2026-06",
+      "doi": "10.5281/zenodo.20782718",
+      "license": "CC0 1.0 Universal",
+      "database_sha256": "3bb3b60e7dec91f3115c6942710e2fbcc4fa6e4ef3a1bae5f8fb0236f7665282"
+    },
+    "catalogue_of_life": {
+      "provider": "Catalogue of Life",
+      "release": "COL26 Base",
+      "dataset_key": 317052,
+      "issued": "2026-12-04",
+      "doi": "10.48580/dgzzv",
+      "license": "CC BY 4.0",
+      "api": "https://api.checklistbank.org/dataset/317052/match/nameusage"
+    }
+  },
+  "candidate_classes": {
+    "col_authorship_string_not_identical_manual_review": 79,
+    "no_col_match_candidate": 1,
+    "col_exact_name_authorship_rank_candidate": 8,
+    "col_different_name_candidate_manual_review": 3,
+    "col_rank_mismatch_do_not_crosswalk": 2,
+    "col_synonym_candidate_manual_review": 7
+  },
+  "wfo_candidate_classes": {
+    "wfo_accepted_name_candidate": 76,
+    "multiple_exact_wfo_name_candidates": 12,
+    "no_exact_wfo_name_candidate": 7,
+    "wfo_synonym_candidate": 4,
+    "wfo_unlinked_name_candidate": 1
+  },
+  "artifacts": {
+    "README.md": "6b17ddfeac510d917b8fd3fb8d7ec0c39ba54cf76df12943c7397a49c701b115",
+    "vascan-wfo-col26-base-crosswalk-review.json": "61a39f14ef2b0dabcc1f51ee90b74d760bd1fdca66de4989b5c36ec5e8476e86",
+    "vascan-wfo-col26-base-crosswalk-review.csv": "5af164c93964b87de8361bd148bfa939a933cd6b823dbc09c3af42231506e61c"
+  }
+}

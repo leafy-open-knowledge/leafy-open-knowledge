@@ -93,6 +93,17 @@ Imported records use the evidence class `source_attested` and remain `pending` L
 
 The source archive is stored outside Git. Only the source manifest, importer, validation rules and tests belong in the repository; derived JSONL and SQLite indexes are generated locally.
 
+## Three-source VASCAN / WFO / Catalogue of Life candidate pilot
+
+A second research sample compares 100 accepted VASCAN species across 10 regional families with the pinned WFO 2026-06 database and Catalogue of Life COL26 Base.
+
+- Release: [vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1](data/releases/vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1/).
+- VASCAN: v37.17, CC0 1.0, DOI https://doi.org/10.5886/zw3aqw; geographic scope Canada, Greenland and Saint Pierre and Miquelon.
+- WFO: 2026-06, CC0 1.0, DOI https://doi.org/10.5281/zenodo.20782718.
+- Catalogue of Life: COL26 Base, ChecklistBank dataset 317052, issued 2026-12-04, DOI https://doi.org/10.48580/dgzzv, CC BY 4.0.
+
+The release preserves all three source-native identifiers, names, ranks, status values, authorship strings and family evidence. It creates zero automatic crosswalks. Every candidate remains pending manual review. Authorship string differences are literal comparisons only; full names and standardized abbreviations are not semantically normalized. VASCAN's regional scope must not be generalized to global coverage.
+
 ## GBIF and ChecklistBank
 
 GBIF Taxon API and ChecklistBank expose data from many checklist datasets, including vernacular names. A GBIF endpoint is not a blanket licence for all records returned: inspect the licence and attribution requirements of each source checklist before reuse. Preserve each checklist key, DOI, release, record identifier, source URL, licence evidence and retrieval timestamp.

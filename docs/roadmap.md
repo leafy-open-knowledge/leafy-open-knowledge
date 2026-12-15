@@ -74,7 +74,7 @@ Represent each provider's taxon concept and name usage as its own node. Add expl
 
 **Pilot:** compare 100 stratified plant names across WFO, Catalogue of Life and one regional checklist. Measure exact matches, one-to-many mappings, conflicts and unresolved cases against a manually reviewed sample.
 
-**Current experiment (2026-12-15):** a reproducible 100-name WFO 2026-06 / Catalogue of Life COL26 Base candidate-discovery sample across 10 families is published. It records exact-name/authorship candidates, COL synonym status, rank mismatches, author differences and API match issues; zero crosswalks are accepted automatically. VASCAN was not used as a global backbone, and no independent botanical adjudication has yet been performed. This is a partial pilot, not completion of the acceptance criteria above.
+**Current experiments (2026-12-15):** two reproducible candidate-discovery samples are published: (1) 100 WFO 2026-06 species queried against COL26 Base; (2) 100 accepted VASCAN species across 10 regional families compared with WFO 2026-06 and COL26 Base. They preserve source-native IDs, accepted/synonym status, rank, authorship strings and family evidence; zero crosswalks are accepted automatically. No independent botanical adjudication has yet been performed. This remains a partial pilot, not completion of the acceptance criteria above.
 
 ### 2. Taxonomy Diff Observatory
 
