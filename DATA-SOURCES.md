@@ -26,6 +26,22 @@ The source dataset metadata reports a CC BY licence. Catalogue of Life data page
 
 Suggested attribution: Catalogue of Life (2026). Catalogue of Life, 2026-11-20 XR. https://doi.org/10.48580/dgzzc. Accessed via ChecklistBank API on 2026-12-13.
 
+## Catalogue of Life COL26 Base release used for crosswalk research
+
+A separate 100-name candidate-discovery experiment queries the expert-curated Catalogue of Life Base release, not the Extended Release used by the five-record taxon reference snapshot above.
+
+- Release alias: `COL26 Base`.
+- ChecklistBank dataset key: `317052`.
+- Issued: 2026-12-04.
+- DOI: https://doi.org/10.48580/dgzzv.
+- ChecklistBank API licence field: `cc by`; the Catalogue of Life site states CC BY 4.0 unless otherwise indicated.
+- Licence: https://creativecommons.org/licenses/by/4.0/.
+- API used: https://api.checklistbank.org/dataset/317052/match/nameusage.
+
+Suggested attribution: Catalogue of Life Foundation (2026). Catalogue of Life COL26 Base. ChecklistBank dataset 317052. https://doi.org/10.48580/dgzzv.
+
+The reproducible WFO-COL candidate pilot is published in [the crosswalk research release](data/releases/wfo-col26-base-crosswalk-2026-12-15-pilot-v1/). It contains 100 WFO species across 10 families. The API returns candidate matches only; no crosswalks are automatically created and every row remains pending manual review. COL synonym status, rank, authorship and match issues are retained separately.
+
 ## Wikidata structured botanical names
 
 Wikidata structured data is released under CC0 1.0. The importer uses the World Flora Online identifier property P7715 to link taxon items to the pinned WFO 2026-06 backbone, and the taxon common name property P1843 to retrieve language-tagged vernacular-name claims.

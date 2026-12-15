@@ -74,6 +74,8 @@ Represent each provider's taxon concept and name usage as its own node. Add expl
 
 **Pilot:** compare 100 stratified plant names across WFO, Catalogue of Life and one regional checklist. Measure exact matches, one-to-many mappings, conflicts and unresolved cases against a manually reviewed sample.
 
+**Current experiment (2026-12-15):** a reproducible 100-name WFO 2026-06 / Catalogue of Life COL26 Base candidate-discovery sample across 10 families is published. It records exact-name/authorship candidates, COL synonym status, rank mismatches, author differences and API match issues; zero crosswalks are accepted automatically. VASCAN was not used as a global backbone, and no independent botanical adjudication has yet been performed. This is a partial pilot, not completion of the acceptance criteria above.
+
 ### 2. Taxonomy Diff Observatory
 
 For each new source release, produce a reproducible change ledger: added/deleted identifiers, changed status, rank, parent, synonym target, authorship and spelling. Separate source edits from Leafy's interpretation, and generate a review queue for potentially consequential changes.
@@ -118,7 +120,7 @@ Define a small provider-adapter interface and source manifest so every new check
 2. Publish the VASCAN vernacular JSONL as a separate immutable CC0 data release with checksums and a build report.
 3. Validate the combined WFO + Wikidata + VASCAN explorer end-to-end on real records and document source filters, evidence labels and source-specific IDs.
 4. Add another regional checklist only after individual licence/provenance review; compare source coverage and bias rather than merely adding volume.
-5. Build the 100-name cross-backbone graph pilot with manually adjudicated matches, conflicts and unresolved cases.
+5. Extend the WFO-COL candidate pilot with VASCAN only for its regional scope, then manually adjudicate matches, conflicts and unresolved cases before accepting any crosswalk.
 6. Establish expert/community review and a public correction workflow before promoting any names to `attested` or `expert_verified`.
 7. Publish an independently reviewed name-resolution benchmark and track real downstream integrations.
 

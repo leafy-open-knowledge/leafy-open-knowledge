@@ -1,0 +1,61 @@
+{
+  "release_id": "wfo-col26-base-crosswalk-2026-12-15-pilot-v1",
+  "release_schema_version": 1,
+  "release_type": "research_candidate_pilot",
+  "status": "pending_manual_review",
+  "candidate_record_count": 100,
+  "source_taxa_count": 100,
+  "automatic_crosswalk_count": 0,
+  "retrieved_at": "2026-12-15T09:02:52Z",
+  "sources": {
+    "wfo": {
+      "provider": "World Flora Online",
+      "release": "2026-06",
+      "database_sha256": "3bb3b60e7dec91f3115c6942710e2fbcc4fa6e4ef3a1bae5f8fb0236f7665282",
+      "metadata": {
+        "provider": "World Flora Online Consortium",
+        "release": "2026-06",
+        "source_title": "World Flora Online Plant List 2026-06",
+        "source_version": "2026-06 01",
+        "issued": "2026-06-21",
+        "source_concept_doi": "10.5281/zenodo.7460141",
+        "zenodo_record_doi": "10.5281/zenodo.20782718",
+        "zenodo_record_id": "20782718",
+        "license": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://zenodo.org/records/20782718",
+        "api_url": "https://zenodo.org/api/records/20782718",
+        "archive": "{\"filename\": \"wfo_plantlist_2026-06.zip\", \"size_bytes\": 132643291, \"md5\": \"02f989b01b8eb142ec5934bd634b3876\", \"sha256\": \"75f1ad1f371978c9e46f3044152c07ed276fe57be9fb9a15b3621b19cf231987\", \"retrieved_at\": null}",
+        "creator": "[{\"email\": \"taxwg@worldfloraonline.org\", \"url\": \"http://www.worldfloraonline.org\", \"organisation\": \"World Flora Online\"}]",
+        "editor_count": "417",
+        "description": "The consensus taxonomy of plants used as the backbone for the World Flora Online (WFO, https://www.worldfloraonline.org/) portal, and issued as editions of the WFO Plant List (https://wfoplantlist.org). New versions of this checklist are released every six months in June and December: this is release 2026-06. The history of data development for the WFO taxonomic backbone is given on the WFO Plant List background page (https://wfoplantlist.org/background). Taxonomic names are incorporated into WFO from nomenclators International Plant Name Index (IPNI, https://www.ipni.org/) for vascular plants, and Tropicos (https://www.tropicos.org/home) for bryophytes. Taxonomic and nomenclatural updates are incorporated from the WFO's Taxonomic Expert Networks (TENs, https://about.worldfloraonline.org/tens) and the World Checklist of Vascular Plants (WCVP, https://powo.science.kew.org/about-wcvp), facilitated by the Royal Botanic Gardens, Kew.",
+        "downloaded_at": "",
+        "built_at": "2026-12-13T17:51:57Z"
+      }
+    },
+    "catalogue_of_life": {
+      "provider": "Catalogue of Life",
+      "release": "COL26 Base",
+      "dataset_key": 317052,
+      "issued": "2026-12-04",
+      "doi": "10.48580/dgzzv",
+      "api": "https://api.checklistbank.org/dataset/317052/match/nameusage",
+      "api_license": "cc by",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Catalogue of Life Foundation; see https://doi.org/10.48580/dgzzv"
+    }
+  },
+  "review_classes": {
+    "exact_name_authorship_rank_candidate_pending": 76,
+    "different_name_candidate_manual_review": 6,
+    "rank_mismatch_do_not_crosswalk": 4,
+    "same_name_authorship_difference_manual_review": 5,
+    "col_synonym_candidate_manual_review": 7,
+    "exact_name_authorship_rank_candidate_with_issue": 2
+  },
+  "artifacts": {
+    "README.md": "8f2854462966a313a453d8a75cf9789aae12f33a361f0b6b2f8f0974115977d9",
+    "wfo-col26-base-crosswalk-review.json": "885db13967d9a242432490b1ce9dd9c98546778297dcd93a8cb1947a443b419c",
+    "wfo-col26-base-crosswalk-review.csv": "d3cad95a72352a3744dea78512a63e9747801e018f1efdd856062181136e336c"
+  }
+}
