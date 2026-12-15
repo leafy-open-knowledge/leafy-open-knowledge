@@ -53,8 +53,8 @@
     "wfo_unlinked_name_candidate": 1
   },
   "artifacts": {
-    "README.md": "6b17ddfeac510d917b8fd3fb8d7ec0c39ba54cf76df12943c7397a49c701b115",
-    "vascan-wfo-col26-base-crosswalk-review.json": "61a39f14ef2b0dabcc1f51ee90b74d760bd1fdca66de4989b5c36ec5e8476e86",
-    "vascan-wfo-col26-base-crosswalk-review.csv": "5af164c93964b87de8361bd148bfa939a933cd6b823dbc09c3af42231506e61c"
+    "README.md": "0749a9d984ff2af738469552c686e131d00180edd861d8deeae3c3f00ae88aa5",
+    "vascan-wfo-col26-base-crosswalk-review.json": "aa3f665884bc0a8d325b64cd4793627b768c21a5ef42656ed4877545d6f852a6",
+    "vascan-wfo-col26-base-crosswalk-review.csv": "e94a69b48f9d69b1e3ad2e0677b728bc4529d0550afbaa850e386d5d176a40ea"
   }
 }

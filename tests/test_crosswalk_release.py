@@ -27,6 +27,23 @@ class CrosswalkReleaseTests(unittest.TestCase):
         release = ROOT / "data/releases/vascan-wfo-col26-base-crosswalk-2026-12-15-pilot-v1"
         self.assertEqual(validate_release(release), [])
 
+    def test_noncanonical_crlf_artifact_is_rejected(self) -> None:
+        source = ROOT / "data/releases/wfo-col26-base-crosswalk-2026-12-15-pilot-v1"
+        with tempfile.TemporaryDirectory() as temporary:
+            copied = Path(temporary) / source.name
+            shutil.copytree(source, copied)
+            readme = copied / "README.md"
+            readme.write_bytes(readme.read_bytes().replace(b"\n", b"\r\n"))
+            manifest_path = copied / "release-manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["artifacts"]["README.md"] = hashlib.sha256(readme.read_bytes()).hexdigest()
+            manifest_path.write_bytes((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+            names = list(dict.fromkeys(["README.md", "release-manifest.json"] + list(manifest["artifacts"])))
+            sums = [f"{hashlib.sha256((copied / name).read_bytes()).hexdigest()}  {name}" for name in names]
+            (copied / "SHA256SUMS.txt").write_bytes(("\n".join(sums) + "\n").encode("utf-8"))
+            errors = validate_release(copied)
+        self.assertTrue(any("non-canonical CRLF line endings" in error for error in errors))
+
     def test_tampered_artifact_is_rejected(self) -> None:
         source = ROOT / "data/releases/wfo-col26-base-crosswalk-2026-12-15-pilot-v1"
         with tempfile.TemporaryDirectory() as temporary:

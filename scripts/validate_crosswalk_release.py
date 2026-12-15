@@ -64,6 +64,8 @@ def validate_release(release_dir: str | Path) -> list[str]:
             errors.append(f"missing artifact: {name}")
         elif _sha256(path) != expected:
             errors.append(f"artifact SHA-256 mismatch: {name}")
+        elif path.suffix in {".md", ".json", ".csv", ".txt"} and b"\r\n" in path.read_bytes():
+            errors.append(f"non-canonical CRLF line endings: {name}")
 
     sums_path = root / "SHA256SUMS.txt"
     checksums: dict[str, str] = {}
